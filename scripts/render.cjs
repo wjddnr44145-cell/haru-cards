@@ -1,28 +1,42 @@
 #!/usr/bin/env node
 // Render a post folder (posts/<id>/post.json) into 1080x1350 JPEG card slides.
-// usage: node scripts/render.cjs posts/20261129-0600
+// usage: node scripts/render.cjs posts/20261129-0730
+//
+// Each item may set "bg" to one of the AI backgrounds in assets/bg/<name>.jpg
+// (economy, corporate, tech, politics, society, world). The cover uses
+// cover.bg, or the first item's bg. Without bg a card falls back to the plain
+// light layout.
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
 const FONT_DIR = path.join(ROOT, "node_modules/pretendard/dist/web/static/woff2");
+const BG_DIR = path.join(ROOT, "assets/bg");
 const W = 1080, H = 1350;
 const HANDLE = "@news___pick";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// **bold** → highlighted span
+// **bold** → highlighted span, \n → line break
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b class="hl">$1</b>').replace(/\n/g, "<br>");
 
 function fontFaces() {
   return ["Regular:400", "Medium:500", "SemiBold:600", "Bold:700", "ExtraBold:800", "Black:900"]
     .map((x) => {
       const [n, w] = x.split(":");
-      const file = path.join(FONT_DIR, `Pretendard-${n}.woff2`);
-      const b64 = fs.readFileSync(file).toString("base64");
+      const b64 = fs.readFileSync(path.join(FONT_DIR, `Pretendard-${n}.woff2`)).toString("base64");
       return `@font-face{font-family:P;font-weight:${w};src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
     })
     .join("\n");
+}
+
+const BGS = fs.existsSync(BG_DIR) ? fs.readdirSync(BG_DIR).filter((f) => f.endsWith(".jpg")).map((f) => f.slice(0, -4)) : [];
+function bgLayer(name) {
+  if (!name) return "";
+  const f = path.join(BG_DIR, `${name}.jpg`);
+  if (!fs.existsSync(f)) throw new Error(`unknown bg "${name}". available: ${BGS.join(", ")}`);
+  const b64 = fs.readFileSync(f).toString("base64");
+  return `<div class="bgimg" style="background-image:url(data:image/jpeg;base64,${b64})"></div><div class="shade"></div>`;
 }
 
 const CSS = `
@@ -34,28 +48,46 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .top{display:flex;justify-content:space-between;align-items:center;padding:64px 80px 0;font-weight:700;font-size:28px;letter-spacing:.02em}
 .brand{display:flex;align-items:center;gap:14px}
 .dot{width:18px;height:18px;border-radius:50%;background:#FF4B2B}
-.muted{opacity:.55;font-weight:600}
+.muted{opacity:.6;font-weight:600}
 .hl{color:#FF4B2B;font-weight:inherit}
 .bottom{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding:0 80px 60px;font-size:26px;font-weight:600}
-.bar{position:absolute;left:0;top:0;height:10px;background:#FF4B2B}
+.bar{position:absolute;left:0;top:0;height:10px;background:#FF4B2B;z-index:2}
 
 /* cover */
-.cover .kicker{margin:120px 80px 0;font-size:34px;font-weight:700;color:#FF4B2B;letter-spacing:.04em}
+.kicker{margin:120px 80px 0;font-size:34px;font-weight:700;color:#FF4B2B;letter-spacing:.04em}
 .cover h1{margin:28px 80px 0;font-size:112px;line-height:1.12;font-weight:900;letter-spacing:-.035em}
-.cover .sub{margin:36px 80px 0;font-size:36px;line-height:1.45;font-weight:500;opacity:.8}
-.toc{margin:64px 80px 0;border-top:2px solid rgba(245,242,236,.18)}
-.toc li{list-style:none;display:flex;gap:28px;align-items:baseline;padding:26px 0;border-bottom:2px solid rgba(245,242,236,.18);font-size:36px;font-weight:600;letter-spacing:-.01em}
+.cover .sub{margin:36px 80px 0;font-size:36px;line-height:1.45;font-weight:500;opacity:.85}
+.toc{margin:64px 80px 0;border-top:2px solid rgba(245,242,236,.2)}
+.toc li{list-style:none;display:flex;gap:28px;align-items:baseline;padding:24px 0;border-bottom:2px solid rgba(245,242,236,.2);font-size:36px;font-weight:600;letter-spacing:-.01em}
 .toc .n{color:#FF4B2B;font-weight:800;font-size:28px;min-width:44px}
 
 /* news card */
-.news .num{position:absolute;right:56px;bottom:90px;font-size:280px;font-weight:900;line-height:1;color:#141414;opacity:.06;letter-spacing:-.05em}
-.news .tag{display:inline-block;margin:110px 80px 0;align-self:flex-start;background:#141414;color:#F5F2EC;font-size:28px;font-weight:700;padding:12px 24px;border-radius:999px}
+.tag{display:inline-block;margin:110px 80px 0;align-self:flex-start;background:#141414;color:#F5F2EC;font-size:28px;font-weight:700;padding:12px 24px;border-radius:999px}
 .news h2{margin:40px 80px 0;font-size:92px;line-height:1.16;font-weight:900;letter-spacing:-.035em}
-.news ul{margin:64px 80px 0;display:flex;flex-direction:column;gap:36px}
+.news ul{margin:64px 80px 0;display:flex;flex-direction:column;gap:34px}
 .news li{list-style:none;position:relative;padding-left:44px;font-size:40px;line-height:1.48;font-weight:500;letter-spacing:-.015em}
 .news li:before{content:"";position:absolute;left:0;top:26px;width:20px;height:6px;background:#FF4B2B;border-radius:3px}
-.why{margin:64px 80px 0;padding:36px 40px;background:#fff;border-radius:24px;font-size:36px;position:relative;z-index:1;line-height:1.45;font-weight:600;letter-spacing:-.015em;border-left:10px solid #FF4B2B}
+.why{margin:64px 80px 0;padding:34px 40px;background:#fff;border-radius:24px;font-size:36px;line-height:1.45;font-weight:600;letter-spacing:-.015em;border-left:10px solid #FF4B2B}
 .why .lbl{display:block;font-size:24px;letter-spacing:.06em;color:#FF4B2B;margin-bottom:10px;font-weight:800}
+
+/* AI background cards: image on top, text sits on a dark fade at the bottom */
+.imgcard{background:#080808;color:#F5F2EC}
+.bgimg{position:absolute;inset:0;background-size:cover;background-position:center top}
+.shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,8,8,.2) 0%,rgba(8,8,8,.3) 16%,rgba(8,8,8,.82) 38%,#080808 56%)}
+.imgcard>.top,.imgcard>.body,.imgcard>.bottom{position:relative}
+.imgcard>.bottom{margin-top:0}
+.body{margin-top:auto;display:flex;flex-direction:column;padding-bottom:44px}
+.body>*{margin-top:0}
+.imgcard .kicker{margin-top:0;margin-bottom:22px}
+.imgcard.cover .sub{margin-top:26px}
+.imgcard .toc{margin-top:44px}
+.imgcard .tag{margin-top:0;background:#FF4B2B;color:#fff}
+.imgcard.news h2{margin-top:30px}
+.imgcard.news ul{margin-top:46px}
+.imgcard .why{margin-top:46px;background:rgba(255,255,255,.09);color:#F5F2EC}
+.imgcard .why .lbl{color:#FF6A4D}
+.imgcard .hl{color:#FF5A3C}
+.imgcard h1,.imgcard h2{text-shadow:0 4px 30px rgba(0,0,0,.6)}
 
 /* outro */
 .outro{justify-content:center}
@@ -66,34 +98,39 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .cta span.on{background:#FF4B2B;border-color:#FF4B2B;color:#fff}
 `;
 
-function top(post, dark) {
+function top(post) {
   return `<div class="top"><div class="brand"><span class="dot"></span>NEWS PICK</div><div class="muted">${esc(post.date_label)}</div></div>`;
 }
 
 function coverSlide(post) {
+  const bg = post.cover.bg || post.items[0].bg;
   const toc = post.items.map((it, i) => `<li><span class="n">${String(i + 1).padStart(2, "0")}</span><span>${esc(it.short || it.headline)}</span></li>`).join("");
-  return `<div class="slide dark cover">${top(post, true)}
-    <div class="kicker">${esc(post.cover.kicker)}</div>
-    <h1>${rich(post.cover.title)}</h1>
-    ${post.cover.sub ? `<div class="sub">${rich(post.cover.sub)}</div>` : ""}
-    <ul class="toc">${toc}</ul>
+  return `<div class="slide dark cover ${bg ? "imgcard" : ""}">${bgLayer(bg)}${top(post)}
+    <div class="${bg ? "body" : ""}">
+      <div class="kicker">${esc(post.cover.kicker)}</div>
+      <h1>${rich(post.cover.title)}</h1>
+      ${post.cover.sub ? `<div class="sub">${rich(post.cover.sub)}</div>` : ""}
+      <ul class="toc">${toc}</ul>
+    </div>
     <div class="bottom"><span class="muted">${HANDLE}</span><span>넘겨서 보기 →</span></div></div>`;
 }
 
 function newsSlide(post, it, i, total) {
   const pts = it.points.map((p) => `<li>${rich(p)}</li>`).join("");
-  return `<div class="slide light news"><div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
-    <span class="tag">${esc(it.tag)}</span>
-    <h2 class="fit">${rich(it.headline)}</h2>
-    <ul>${pts}</ul>
-    ${it.why ? `<div class="why"><span class="lbl">${esc(it.why_label || "한 줄 포인트")}</span>${rich(it.why)}</div>` : ""}
+  return `<div class="slide news ${it.bg ? "imgcard" : "light"}">${bgLayer(it.bg)}<div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
+    <div class="${it.bg ? "body" : ""}">
+      <span class="tag">${esc(it.tag)}</span>
+      <h2>${rich(it.headline)}</h2>
+      <ul>${pts}</ul>
+      ${it.why ? `<div class="why"><span class="lbl">${esc(it.why_label || "한 줄 포인트")}</span>${rich(it.why)}</div>` : ""}
+    </div>
     <div class="bottom"><span class="muted">출처: ${esc(it.source)}</span><span class="muted">${i + 1} / ${total}</span></div></div>`;
 }
 
 function outroSlide(post) {
   const o = post.outro || {};
-  return `<div class="slide dark outro"><div style="position:absolute;top:0;left:0;right:0">${top(post, true)}</div>
-    <div class="big">${rich(o.title || "오늘 뉴스,\n여기까지 **딱 1분.**").replace(/\n/g, "<br>")}</div>
+  return `<div class="slide dark outro"><div style="position:absolute;top:0;left:0;right:0">${top(post)}</div>
+    <div class="big">${rich(o.title || "오늘 뉴스,\n여기까지 **딱 1분.**")}</div>
     <div class="small">${rich(o.sub || "매일 아침·저녁, 꼭 알아야 할 뉴스만 골라 카드로 정리해 드려요.")}</div>
     <div class="cta"><span class="on">팔로우 ${HANDLE}</span><span>저장하기</span><span>친구에게 공유</span></div></div>`;
 }
@@ -111,11 +148,14 @@ async function main() {
   for (let i = 0; i < slides.length; i++) {
     await page.setContent(`<!doctype html><html><head>${head}</head><body>${slides[i]}</body></html>`);
     await page.evaluate(() => document.fonts.ready);
-    // shrink anything that overflows the slide: headline first, then body text
+    // shrink text that does not fit: headline first, then body text
     await page.evaluate(() => {
       const s = document.querySelector(".slide");
       const bottom = s.querySelector(".bottom");
+      const body = s.querySelector(".body");
       const over = () => {
+        // image cards: keep the top ~330px of the image visible and the footer on the slide
+        if (body) return bottom.getBoundingClientRect().bottom > s.getBoundingClientRect().bottom + 1 || body.getBoundingClientRect().top < 330;
         const kids = [...s.children].filter((c) => c !== bottom && getComputedStyle(c).position !== "absolute");
         const last = kids[kids.length - 1];
         return last && bottom && last.getBoundingClientRect().bottom > bottom.getBoundingClientRect().top - 30;
@@ -130,7 +170,7 @@ async function main() {
       shrink("li,.why,.sub", 28);
     });
     const name = `card${String(i + 1).padStart(2, "0")}.jpg`;
-    await page.screenshot({ path: path.join(dir, name), type: "jpeg", quality: 92 });
+    await page.screenshot({ path: path.join(dir, name), type: "jpeg", quality: 90 });
     files.push(name);
   }
   await browser.close();

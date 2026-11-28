@@ -1,6 +1,6 @@
 # NEWS PICK 카드뉴스 자동 게시 런북
 
-매일 07:30(아침)·21:00(저녁) KST에 예약 작업이 새 세션을 띄워 이 문서대로 한 번 실행한다.
+매일 07:25(아침)·20:55(저녁) KST에 예약 작업이 새 세션을 띄워 이 문서대로 한 번 실행한다.
 계정: @news___pick (IG user id는 `config.json`). 토큰은 저장소에 없고, 클라우드 환경의 네트워크 시크릿이
 graph.facebook.com 요청에 자동으로 붙는다.
 
@@ -30,6 +30,10 @@ mkdir -p work && python3 scripts/fetch_news.py --top 30 --out work/candidates.js
 - `cover`: `kicker`(“오늘 아침/저녁 꼭 알아야 할 뉴스 5”), `title`(가장 강한 이슈, 2줄, `\n`), `sub`(한 줄)
 - `items[5]`: `tag`, `short`(목차용 25자 이내), `headline`(2줄 이내), `points[3]`(각 45자 안팎),
   `why_label` + `why`(한 줄 포인트/생활 팁), `source`(매체명)
+- `bg`: 각 item에 AI 배경 이미지 이름을 꼭 넣는다 (`assets/bg/<이름>.jpg`).
+  `economy`(증시·경제·부동산·금리), `corporate`(기업·재계·노동·갑질), `tech`(반도체·IT·AI·과학),
+  `politics`(정치·국회·선거·외교 갈등), `society`(사회·교통·사건사고·파업·날씨), `world`(국제·전쟁·해외).
+  표지는 첫 item의 bg를 쓴다. 한 게시물 안에서 같은 bg가 연속되지 않게 순서를 조정한다.
 - `**강조**` 는 주황색 강조. 한 항목에 2~3군데만.
 - `caption`: 이모지 번호 요약 5줄 + 넘겨보기/저장/팔로우 안내 + 출처 + 해시태그 10~15개 (2200자 이하)
 

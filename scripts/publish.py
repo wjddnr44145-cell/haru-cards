@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Publish a rendered post folder to Instagram as a carousel.
 
-usage: python3 scripts/publish.py posts/20261129-0600 --ref <commit-sha> [--dry-run]
+usage: python3 scripts/publish.py posts/<id> [posts/<id2> ...] --ref <commit-sha> [--gap-min 10] [--dry-run]
+
+Several post folders are published one after another, --gap-min minutes apart, so
+the feed is not flooded with posts at the same minute.
 
 Images must already be pushed to GitHub: Instagram downloads each slide from
 https://raw.githubusercontent.com/<repo>/<ref>/<post-dir>/cardNN.jpg
@@ -54,12 +57,26 @@ def wait_ready(cid, label):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("post_dir")
+    ap.add_argument("post_dirs", nargs="+")
     ap.add_argument("--ref", required=True, help="git commit SHA that contains the images")
+    ap.add_argument("--gap-min", type=float, default=10, help="minutes between posts")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    failed = []
+    for n, d in enumerate(a.post_dirs):
+        if n and not a.dry_run:
+            print(f"waiting {a.gap_min} min before next post", flush=True)
+            time.sleep(a.gap_min * 60)
+        try:
+            publish_one(d.rstrip("/"), a)
+        except SystemExit as e:  # keep going with the other posts
+            print(f"FAILED {d}: {e}", flush=True)
+            failed.append(d)
+    if failed:
+        sys.exit(f"failed: {failed}")
 
-    d = a.post_dir.rstrip("/")
+
+def publish_one(d, a):
     post = json.load(open(os.path.join(d, "post.json"), encoding="utf-8"))
     slides = json.load(open(os.path.join(d, "slides.json")))
     if os.path.exists(os.path.join(d, "published.json")):
@@ -89,7 +106,7 @@ def main():
     link = call("GET", media_id, fields="permalink").get("permalink")
     rec = {"media_id": media_id, "permalink": link, "published_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     json.dump(rec, open(os.path.join(d, "published.json"), "w"), indent=1)
-    print("PUBLISHED", json.dumps(rec, ensure_ascii=False))
+    print("PUBLISHED", d, json.dumps(rec, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":

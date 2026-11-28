@@ -84,6 +84,9 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .imgcard .tag{margin-top:0;background:#FF4B2B;color:#fff}
 .imgcard.news h2{margin-top:30px}
 .imgcard.news ul{margin-top:46px}
+.bgimg.photo{left:auto;right:0;top:0;bottom:auto;width:66%;height:66%;background-repeat:no-repeat;background-size:100% 100%,100% 100%,cover;background-position:center,center,center 15%}
+.photo + .shade{background:linear-gradient(to bottom,rgba(8,8,8,.55) 0%,rgba(8,8,8,0) 14%)}
+.credit{position:absolute;right:24px;top:118px;z-index:2;font-size:17px;font-weight:500;color:rgba(255,255,255,.75);background:rgba(0,0,0,.45);padding:5px 10px;border-radius:6px;max-width:60%;text-align:right}
 .imgcard .why{margin-top:46px;background:rgba(255,255,255,.09);color:#F5F2EC}
 .imgcard .why .lbl{color:#FF6A4D}
 .imgcard .hl{color:#FF5A3C}
@@ -98,14 +101,28 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .cta span.on{background:#FF4B2B;border-color:#FF4B2B;color:#fff}
 `;
 
+// Licensed news photo (from scripts/fetch_photo.py) shown in the upper part of the card.
+function photoLayer(dir, file) {
+  const b64 = fs.readFileSync(path.join(dir, file)).toString("base64");
+  const fade = "linear-gradient(to right,#080808 0%,rgba(8,8,8,.6) 22%,rgba(8,8,8,0) 50%),linear-gradient(to top,#080808 0%,rgba(8,8,8,.7) 25%,rgba(8,8,8,0) 55%)";
+  return `<div class="bgimg photo" style="background-image:${fade},url(data:image/jpeg;base64,${b64})"></div><div class="shade"></div>`;
+}
+function creditTag(credit) {
+  return credit ? `<div class="credit">${esc(credit)}</div>` : "";
+}
+
 function top(post) {
   return `<div class="top"><div class="brand"><span class="dot"></span>NEWS PICK</div><div class="muted">${esc(post.date_label)}</div></div>`;
 }
 
-function coverSlide(post) {
-  const bg = post.cover.bg || post.items[0].bg;
+function coverSlide(post, dir) {
+  const lead = post.items[0];
+  const photo = post.cover.photo || lead.photo;
+  const credit = post.cover.photo ? post.cover.photo_credit : lead.photo_credit;
+  const bg = photo || post.cover.bg || lead.bg;
   const toc = post.items.map((it, i) => `<li><span class="n">${String(i + 1).padStart(2, "0")}</span><span>${esc(it.short || it.headline)}</span></li>`).join("");
-  return `<div class="slide dark cover ${bg ? "imgcard" : ""}">${bgLayer(bg)}${top(post)}
+  const layer = photo ? photoLayer(dir, photo) + creditTag(credit) : bgLayer(bg);
+  return `<div class="slide dark cover ${bg ? "imgcard" : ""}">${layer}${top(post)}
     <div class="${bg ? "body" : ""}">
       <div class="kicker">${esc(post.cover.kicker)}</div>
       <h1>${rich(post.cover.title)}</h1>
@@ -115,10 +132,12 @@ function coverSlide(post) {
     <div class="bottom"><span class="muted">${HANDLE}</span><span>넘겨서 보기 →</span></div></div>`;
 }
 
-function newsSlide(post, it, i, total) {
+function newsSlide(post, it, i, total, dir) {
   const pts = it.points.map((p) => `<li>${rich(p)}</li>`).join("");
-  return `<div class="slide news ${it.bg ? "imgcard" : "light"}">${bgLayer(it.bg)}<div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
-    <div class="${it.bg ? "body" : ""}">
+  const layer = it.photo ? photoLayer(dir, it.photo) + creditTag(it.photo_credit) : bgLayer(it.bg);
+  const img = it.photo || it.bg;
+  return `<div class="slide news ${img ? "imgcard" : "light"}">${layer}<div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
+    <div class="${img ? "body" : ""}">
       <span class="tag">${esc(it.tag)}</span>
       <h2>${rich(it.headline)}</h2>
       <ul>${pts}</ul>
@@ -138,7 +157,7 @@ function outroSlide(post) {
 async function main() {
   const dir = path.resolve(process.argv[2] || "");
   const post = JSON.parse(fs.readFileSync(path.join(dir, "post.json"), "utf8"));
-  const slides = [coverSlide(post), ...post.items.map((it, i) => newsSlide(post, it, i, post.items.length)), outroSlide(post)];
+  const slides = [coverSlide(post, dir), ...post.items.map((it, i) => newsSlide(post, it, i, post.items.length, dir)), outroSlide(post)];
   if (slides.length > 10) throw new Error("Instagram carousels allow at most 10 slides");
 
   const browser = await chromium.launch();

@@ -192,9 +192,37 @@ async function main() {
     await page.screenshot({ path: path.join(dir, name), type: "jpeg", quality: 90 });
     files.push(name);
   }
+  // 9:16 story that teases the new post: blurred cover behind, the cover card in the middle,
+  // "new post" label on top and a "see it on the profile" call to action below.
+  // (The publishing API cannot add link stickers, so the CTA points to the profile.)
+  const cover = fs.readFileSync(path.join(dir, files[0])).toString("base64");
+  const SH = 1920;
+  await page.setViewportSize({ width: W, height: SH });
+  await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${fontFaces()}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{width:${W}px;height:${SH}px;font-family:P,sans-serif;background:#080808;color:#F5F2EC;overflow:hidden;word-break:keep-all}
+    .blur{position:absolute;inset:-60px;background:url(data:image/jpeg;base64,${cover}) center/cover;filter:blur(40px) brightness(.35)}
+    .wrap{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;padding-top:150px}
+    .badge{display:flex;align-items:center;gap:14px;background:#FF4B2B;color:#fff;font-weight:800;font-size:40px;padding:18px 36px;border-radius:999px;letter-spacing:.02em}
+    .badge i{width:16px;height:16px;border-radius:50%;background:#fff;display:block}
+    .label{margin-top:26px;font-size:34px;font-weight:600;opacity:.85}
+    .card{margin-top:56px;width:864px;height:1080px;border-radius:36px;background:url(data:image/jpeg;base64,${cover}) center/cover;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 3px rgba(255,255,255,.12)}
+    .cta{margin-top:70px;font-size:46px;font-weight:800;text-align:center;line-height:1.35}
+    .cta b{color:#FF5A3C}
+    .handle{margin-top:20px;font-size:32px;font-weight:600;opacity:.75}
+  </style></head><body><div class="blur"></div><div class="wrap">
+    <div class="badge"><i></i>NEW 카드뉴스</div>
+    <div class="label">${esc(post.date_label)}</div>
+    <div class="card"></div>
+    <div class="cta">👆 프로필 눌러서<br><b>전체 카드 넘겨보기</b></div>
+    <div class="handle">${HANDLE}</div>
+  </div></body></html>`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: path.join(dir, "story.jpg"), type: "jpeg", quality: 90 });
+
   await browser.close();
   fs.writeFileSync(path.join(dir, "slides.json"), JSON.stringify(files, null, 1));
-  console.log(`rendered ${files.length} slides → ${dir}`);
+  console.log(`rendered ${files.length} slides + story → ${dir}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -77,7 +77,8 @@ python3 scripts/fetch_photo.py "<인물 이름>" posts/<id>/photo0.jpg
 ```bash
 node scripts/render.cjs posts/<id>
 ```
-게시물마다 생성된 `cardNN.jpg`를 직접 열어 글자 잘림·겹침·사진 얼굴 가림이 없는지 확인. 문제가 있으면 문구를 줄이고 다시 렌더.
+게시물마다 `cardNN.jpg`와 스토리용 `story.jpg`(9:16, 표지 + "프로필 눌러서 전체 카드 넘겨보기")가 생긴다.
+생성된 `cardNN.jpg`를 직접 열어 글자 잘림·겹침·사진 얼굴 가림이 없는지 확인. 문제가 있으면 문구를 줄이고 다시 렌더.
 
 ## 5. 푸시 → 게시 (게시물 사이 10분 간격)
 ```bash
@@ -86,6 +87,8 @@ REF=$(git rev-parse HEAD)
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --dry-run
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 10 > work/publish.log 2>&1   # 백그라운드로 실행
 ```
+- 게시물이 올라가면 바로 같은 게시물의 **스토리(story.jpg)도 자동 업로드**된다. 스토리 실패는 게시물에 영향 없음
+  (`published.json`의 `story_error`에 기록 → 보고에 포함).
 - 순서: 가장 큰 이슈부터. 게시 명령은 수십 분 걸리므로 **백그라운드로 실행**하고 끝날 때까지 기다린다.
 - 끝나면 각 폴더의 `published.json`을 커밋·푸시:
 ```bash

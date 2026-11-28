@@ -10,6 +10,9 @@ graph.facebook.com 요청에 자동으로 붙는다.
 - 카테고리: 정치 · 경제 · 사회 · 세계 · IT·과학 → 실행마다 최대 5개 게시물 (이슈가 약한 카테고리는 건너뜀, 최소 3개)
 
 ## 0. 준비
+**가장 먼저** 저장소 푸시 권한을 붙인다 (예약 실행 세션에는 기본으로 푸시 권한이 없다 → 안 하면 git push가 403):
+`mcp__claude-code-remote__add_repo` 를 `owner="wjddnr44145-cell"`, `repo="haru-cards"`, `access="push"` 로 호출.
+이미 클론돼 있으면 다시 클론하지 말고 기존 폴더를 쓴다. 거부되면 게시하지 말고 그 결과를 보고.
 ```bash
 git fetch origin claude/adoring-pascal-qgkvgu && git checkout -B claude/adoring-pascal-qgkvgu FETCH_HEAD
 npm ci || npm install

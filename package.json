@@ -1,0 +1,23 @@
+{
+  "name": "haru-cards",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wjddnr44145-cell/haru-cards.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/wjddnr44145-cell/haru-cards/issues"
+  },
+  "homepage": "https://github.com/wjddnr44145-cell/haru-cards#readme",
+  "dependencies": {
+    "pretendard": "^1.3.9"
+  }
+}

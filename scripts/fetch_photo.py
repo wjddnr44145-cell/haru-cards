@@ -77,6 +77,18 @@ def entity(qid):
     return is_human, label, imgs
 
 
+# Commons wrapper templates that stand for a free licence
+KNOWN = {
+    "korea.net": "CC BY-SA 2.0",        # Korea.net / KOCIS Flickr
+    "mil.ru": "CC BY 4.0",
+    "kremlin.ru": "CC BY 4.0",
+    "attribution only license": "Attribution",
+    "attribution": "Attribution",
+    "cc-by-sa-2.0-kr": "CC BY-SA 2.0 KR",
+    "president.gov.ua": "CC BY 4.0",
+}
+
+
 def licence_and_author(filename):
     t = urllib.parse.quote("File:" + filename.replace(" ", "_"))
     text = get(f"https://commons.wikimedia.org/w/index.php?title={t}&action=raw", raw=True).decode("utf-8", "replace")
@@ -85,9 +97,12 @@ def licence_and_author(filename):
         parts = [p.strip() for p in tpl.split("|")]
         cand = parts[1:] if parts[0].lower() in ("self", "self2") else parts[:1]
         names += [c for c in cand if "=" not in c]
-    lic = next((n for n in names if FREE.match(n)), None)
+    lic = next((n for n in names if FREE.match(n)), None) or next((KNOWN[n.lower()] for n in names if n.lower() in KNOWN), None)
     m = re.search(r"\|\s*author\s*=\s*(.+)", text, re.I)
     author = m.group(1).strip() if m else "Unknown"
+    cm = re.search(r"\{\{\s*Creator\s*:\s*([^}|]+)", author, re.I)
+    if cm:
+        author = cm.group(1)
     author = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]+)\]\]", r"\1", author)          # [[User:X|Name]] → Name
     author = re.sub(r"\[https?://\S+\s+([^\]]+)\]", r"\1", author)             # [url Name] → Name
     author = re.sub(r"\{\{[^}]*\}\}|<[^>]+>|'''?", "", author).strip(" .")[:50] or "Unknown"
@@ -116,6 +131,9 @@ def main():
             data = get(info["original"]["url"], raw=True)
             from PIL import Image
             im = Image.open(io.BytesIO(data)).convert("RGB")
+            if im.width < 600:  # too small: would look blurry on a 1080px card
+                print(f"skip {f}: only {im.width}px wide", file=sys.stderr)
+                continue
             if im.width > 1080:
                 im = im.resize((1080, round(im.height * 1080 / im.width)), Image.LANCZOS)
             im.save(a.out, quality=90)

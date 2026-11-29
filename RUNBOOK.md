@@ -88,6 +88,7 @@ node scripts/render.cjs posts/<id>
 git add posts/ && git commit -m "posts <slot>" && git push origin HEAD:claude/adoring-pascal-qgkvgu
 REF=$(git rev-parse HEAD)
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --dry-run
+python3 scripts/publish.py posts/<id1> --ref $REF --validate   # 리허설: 인스타가 이미지를 받아 게시물·스토리를 조립까지만 (게시 안 됨). 실패하면 원인을 고치고 다시
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 10 > work/publish.log 2>&1   # 백그라운드로 실행
 ```
 - 게시물이 올라가면 바로 같은 게시물의 **스토리(story.jpg)도 자동 업로드**된다. 스토리 실패는 게시물에 영향 없음

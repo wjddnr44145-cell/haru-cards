@@ -76,9 +76,12 @@ def main():
             time.sleep(a.gap_min * 60)
         try:
             publish_one(d.rstrip("/"), a)
-        except SystemExit as e:  # keep going with the other posts
+        except SystemExit as e:  # keep going with the other posts, unless Instagram blocked us
             print(f"FAILED {d}: {e}", flush=True)
             failed.append(d)
+            if "STOP:" in str(e) or "2207051" in str(e) or '"code":4' in str(e):
+                print("Instagram action block / rate limit: stopping the remaining posts", flush=True)
+                break
     if failed:
         sys.exit(f"failed: {failed}")
 
@@ -120,7 +123,21 @@ def publish_one(d, a):
         lim = call("GET", f"{IG}/content_publishing_limit", fields="config,quota_usage")
         print(f"publishing quota: {json.dumps(lim.get('data'))}", flush=True)
         return
-    media_id = call("POST", f"{IG}/media_publish", creation_id=carousel)["id"]
+    try:
+        media_id = call("POST", f"{IG}/media_publish", creation_id=carousel, soft=True)["id"]
+    except RuntimeError as e:
+        # Instagram sometimes answers an error (e.g. 403 code 4 "action blocked") although the
+        # post went live. Check the newest post before calling it a failure, so we never re-post.
+        latest = call("GET", f"{IG}/media", fields="id,caption", limit=1).get("data", [])
+        if latest and (latest[0].get("caption") or "").strip() == post["caption"].strip():
+            media_id = latest[0]["id"]
+            print(f"publish answered an error but the post is live: {e}", flush=True)
+        else:
+            sys.exit(str(e))
+        if "2207051" in str(e) or '"code":4' in str(e):
+            # action block / rate limit: publish nothing more in this run
+            json.dump({"media_id": media_id, "warning": str(e)}, open(os.path.join(d, "published.json"), "w"), indent=1)
+            sys.exit(f"STOP: Instagram action block, post {media_id} is live but nothing more will be published: {e}")
     link = call("GET", media_id, fields="permalink").get("permalink")
     rec = {"media_id": media_id, "permalink": link, "published_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     print(f"post published {link}", flush=True)

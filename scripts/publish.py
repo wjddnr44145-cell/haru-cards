@@ -65,10 +65,13 @@ def main():
     ap.add_argument("--gap-min", type=float, default=10, help="minutes between posts")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-story", action="store_true", help="skip the story teaser")
+    ap.add_argument("--validate", action="store_true",
+                    help="full rehearsal: Instagram downloads every image and builds the carousel and story "
+                         "containers, but nothing is published (unpublished containers expire after 24h)")
     a = ap.parse_args()
     failed = []
     for n, d in enumerate(a.post_dirs):
-        if n and not a.dry_run:
+        if n and not (a.dry_run or a.validate):
             print(f"waiting {a.gap_min} min before next post", flush=True)
             time.sleep(a.gap_min * 60)
         try:
@@ -107,6 +110,16 @@ def publish_one(d, a):
         print(f"slide {i} uploaded")
     carousel = call("POST", f"{IG}/media", media_type="CAROUSEL", children=",".join(children), caption=post["caption"])["id"]
     wait_ready(carousel, "carousel")
+    if a.validate:
+        print(f"VALIDATED carousel container {carousel} ({len(children)} slides) — not published", flush=True)
+        if os.path.exists(os.path.join(d, "story.jpg")) and not a.no_story:
+            story_url = f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/story.jpg"
+            sc = call("POST", f"{IG}/media", media_type="STORIES", image_url=story_url)["id"]
+            wait_ready(sc, "story")
+            print(f"VALIDATED story container {sc} — not published", flush=True)
+        lim = call("GET", f"{IG}/content_publishing_limit", fields="config,quota_usage")
+        print(f"publishing quota: {json.dumps(lim.get('data'))}", flush=True)
+        return
     media_id = call("POST", f"{IG}/media_publish", creation_id=carousel)["id"]
     link = call("GET", media_id, fields="permalink").get("permalink")
     rec = {"media_id": media_id, "permalink": link, "published_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}

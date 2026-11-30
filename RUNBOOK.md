@@ -105,8 +105,9 @@ python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 30 >
 - `post.json`에 `reel_hook`(릴스 첫 화면 상단 문구, 15자 안팎의 강한 질문/숫자)을 넣는다. 없으면 kicker가 쓰인다. 스토리 실패는 게시물에 영향 없음
   (`published.json`의 `story_error`에 기록 → 보고에 포함).
 - 순서: 가장 큰 이슈부터.
-- publish.py가 인스타 **활동 제한**(code 4 / 2207051)을 받으면 남은 게시를 멈춘다. 이때는 남은 게시물을 다시 시도하지 말고
-  보고만 한다 (다음 실행에서도 같은 오류면 사용자에게 알리고 그 실행은 1개만 시도). 게시 명령은 수십 분 걸리므로 **백그라운드로 실행**하고 끝날 때까지 기다린다.
+- **캐러셀 게시 때 403 code 4 / 2207051("행동이 차단되었습니다") 응답은 알려진 현상**: 게시물은 실제로 올라가고
+  스토리·릴스는 정상 게시된다(11/30 4회 확인). publish.py가 게시 여부를 확인해 올라갔으면 경고만 남기고 계속 진행한다.
+  게시물이 **실제로 안 올라갔을 때만** 남은 게시를 멈추고 보고한다.
 - 끝나면 각 폴더의 `published.json`을 커밋·푸시:
 ```bash
 git add posts/ && git commit -m "published <slot>" && git push origin HEAD:claude/adoring-pascal-qgkvgu

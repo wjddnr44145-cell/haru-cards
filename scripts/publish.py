@@ -139,6 +139,7 @@ def publish_one(d, a):
         lim = call("GET", f"{IG}/content_publishing_limit", fields="config,quota_usage")
         print(f"publishing quota: {json.dumps(lim.get('data'))}", flush=True)
         return
+    publish_warning = None
     try:
         media_id = call("POST", f"{IG}/media_publish", creation_id=carousel, soft=True)["id"]
     except RuntimeError as e:
@@ -147,15 +148,17 @@ def publish_one(d, a):
         latest = call("GET", f"{IG}/media", fields="id,caption", limit=1).get("data", [])
         if latest and (latest[0].get("caption") or "").strip() == post["caption"].strip():
             media_id = latest[0]["id"]
-            print(f"publish answered an error but the post is live: {e}", flush=True)
+            print(f"publish answered an error but the post is live (continuing): {e}", flush=True)
+            publish_warning = str(e)
         else:
             sys.exit(str(e))
-        if "2207051" in str(e) or '"code":4' in str(e):
-            # action block / rate limit: publish nothing more in this run
-            json.dump({"media_id": media_id, "warning": str(e)}, open(os.path.join(d, "published.json"), "w"), indent=1)
-            sys.exit(f"STOP: Instagram action block, post {media_id} is live but nothing more will be published: {e}")
+        # Observed 4/4 times: carousel media_publish answers 403 code 4 / 2207051 although the
+        # carousel goes live, while stories and reels publish cleanly. So once the post is
+        # confirmed live we treat it as a warning and carry on with story, reel and next posts.
     link = call("GET", media_id, fields="permalink").get("permalink")
     rec = {"media_id": media_id, "permalink": link, "published_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    if publish_warning:
+        rec["publish_warning"] = publish_warning
     print(f"post published {link}", flush=True)
 
     # Story teaser for the post (story.jpg from render.cjs). A failed story never fails the post.

@@ -4,10 +4,18 @@
 계정: @news___pick (IG user id는 `config.json`). 토큰은 저장소에 없고, 클라우드 환경의 네트워크 시크릿이
 graph.facebook.com 요청에 자동으로 붙는다.
 
-**형식: 카테고리별 이슈 1개 = 게시물 1개, 게시물당 카드 4~6장.**
+**형식: 이슈 1개 = 게시물 1개, 게시물당 카드 4~6장. 실행마다 게시물 3개, 30분 간격.**
 - 아침 실행: 전날 저녁 실행(약 20:30) 이후 **밤사이** 터지거나 커진 이슈
 - 저녁 실행: 아침 실행(약 07:00) 이후 **낮 동안** 터지거나 커진 이슈
-- 카테고리: 정치 · 경제 · 사회 · 세계 · IT·과학 → 실행마다 최대 5개 게시물 (이슈가 약한 카테고리는 건너뜀, 최소 3개)
+
+**지금 단계의 주제 원칙 (팔로워 확보기): "저장하고 공유하고 싶은 정보" 우선.**
+인스타는 팔로우하지 않은 계정의 정치 콘텐츠를 추천하지 않는다 → 정치는 새 사람에게 안 퍼진다.
+- 우선 카테고리: **경제·돈**(재테크·금리·부동산·물가·세금·연금), **생활정보**(제도 변경·지원금·날씨/건강·소비자 이슈),
+  **IT·과학**(AI·스마트폰·앱·서비스 변화). 사회·세계는 내 생활·지갑에 영향이 분명할 때만.
+- **정치는 원칙적으로 다루지 않는다.** 예외: 법·제도 결정이 돈·생활에 바로 영향을 줄 때(예: 세금·정년·지원금 확정)만,
+  그때도 정쟁이 아니라 "나한테 뭐가 바뀌나" 관점으로.
+- 제목·카드는 "그래서 나한테 뭐가 달라지나 / 지금 뭘 하면 되나"가 보이게. 마지막 item은 실용 팁·체크리스트 위주.
+- 3개는 서로 다른 카테고리로 (경제·생활·IT 조합이 기본).
 
 ## 0. 준비
 **가장 먼저** 저장소 푸시 권한을 붙인다 (예약 실행 세션에는 기본으로 푸시 권한이 없다 → 안 하면 git push가 403):
@@ -25,7 +33,7 @@ mkdir -p work
 python3 scripts/fetch_sections.py --top 8 --out work/sections.json   # 네이버 섹션 헤드라인 (카테고리별)
 python3 scripts/fetch_news.py --top 30 --out work/candidates.json   # 많이 본 뉴스 + 구글 뉴스 (화제성 보조 지표)
 ```
-카테고리마다 이슈 1개를 고른다:
+위 주제 원칙에 맞는 이슈 **3개**를 고른다 (`economy`, `life`, `tech` 섹션 우선, `society`/`world`는 생활·돈 영향이 클 때만, `politics`는 원칙적으로 제외):
 - `related`(같은 이슈 관련 기사 수)가 클수록 큰 이슈. `candidates.json`에도 올라 있으면(많이 본 뉴스) 가산점.
 - **시간 조건:** `cluster_time`이 이번 실행의 시간 창(밤사이/낮 동안) 안이거나, 그 전에 시작됐어도
   이 창 안에 **새 전개**(발표·결정·반박·수치 변화)가 있는 이슈만. 기사 본문 날짜로 확인한다.
@@ -42,7 +50,7 @@ python3 scripts/fetch_article.py <n.news.naver.com/article/... URL> ...
 **본문으로 확인한 사실만** 카드에 쓴다. 매체마다 수치가 다르면 더 보수적인 쪽 또는 "~로 알려져" 처리.
 
 ## 3. post.json 작성 — `posts/<YYYYMMDD>-<HHMM>-<category>/post.json`
-`HHMM`은 실행 슬롯(0725 / 2055), `category`는 politics·economy·society·world·tech.
+`HHMM`은 실행 슬롯(0725 / 2055), `category`는 economy·life·tech·society·world (politics는 예외적으로만).
 예시: `examples/nvidia-single-issue/post.json` (한 이슈를 여러 장으로 푸는 형식).
 - `issue`: 이슈 한 줄 요약 (중복 체크용, 카드에는 안 나옴)
 - `date_label`: `"11.29 SUN · 밤사이 경제"` / `"11.29 SUN · 오늘 정치"` 식
@@ -54,7 +62,7 @@ python3 scripts/fetch_article.py <n.news.naver.com/article/... URL> ...
   각 item: `tag`(질문형 소제목), `short`(목차용 20자 이내), `headline`(2줄 이내),
   `points[3]`(각 45자 안팎), `why_label` + `why`(한 줄 포인트/생활 팁/아직 모르는 것), `source`(매체명)
 - `bg`: 각 item에 배경 이름 (`assets/bg/<이름>.jpg`). 카테고리 기본값 —
-  정치 `politics`, 경제 `economy`(기업 이슈면 `corporate`), 사회 `society`, 세계 `world`, IT·과학 `tech`.
+  정치 `politics`, 경제 `economy`(기업 이슈면 `corporate`), 사회 `society`, 세계 `world`, IT·과학 `tech`. 생활정보 `life`는 `society`(또는 economy)를 쓴다.
   한 게시물 안에서 item마다 다른 bg를 섞어 단조롭지 않게 (예: economy → corporate → tech).
 - `outro.title`: 예 “밤사이 경제,\n**1분 정리 끝.**”
 - `**강조**` 는 주황색 강조. 한 항목에 2~3군데만.
@@ -83,17 +91,19 @@ node scripts/render.cjs posts/<id>
 게시물마다 `cardNN.jpg`와 스토리용 `story.jpg`(9:16, 표지 + "프로필 눌러서 전체 카드 넘겨보기")가 생긴다.
 생성된 `cardNN.jpg`를 직접 열어 글자 잘림·겹침·사진 얼굴 가림이 없는지 확인. 문제가 있으면 문구를 줄이고 다시 렌더.
 
-## 5. 푸시 → 게시 (게시물 사이 10분 간격)
+## 5. 푸시 → 게시 (게시물 사이 30분 간격)
 ```bash
 git add posts/ && git commit -m "posts <slot>" && git push origin HEAD:claude/adoring-pascal-qgkvgu
 REF=$(git rev-parse HEAD)
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --dry-run
 python3 scripts/publish.py posts/<id1> --ref $REF --validate   # 리허설: 인스타가 이미지를 받아 게시물·스토리를 조립까지만 (게시 안 됨). 실패하면 원인을 고치고 다시
-python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 10 > work/publish.log 2>&1   # 백그라운드로 실행
+python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 30 > work/publish.log 2>&1   # 백그라운드로 실행 (활동 제한 예방: 30분 간격)
 ```
 - 게시물이 올라가면 바로 같은 게시물의 **스토리(story.jpg)도 자동 업로드**된다. 스토리 실패는 게시물에 영향 없음
   (`published.json`의 `story_error`에 기록 → 보고에 포함).
-- 순서: 가장 큰 이슈부터. 게시 명령은 수십 분 걸리므로 **백그라운드로 실행**하고 끝날 때까지 기다린다.
+- 순서: 가장 큰 이슈부터.
+- publish.py가 인스타 **활동 제한**(code 4 / 2207051)을 받으면 남은 게시를 멈춘다. 이때는 남은 게시물을 다시 시도하지 말고
+  보고만 한다 (다음 실행에서도 같은 오류면 사용자에게 알리고 그 실행은 1개만 시도). 게시 명령은 수십 분 걸리므로 **백그라운드로 실행**하고 끝날 때까지 기다린다.
 - 끝나면 각 폴더의 `published.json`을 커밋·푸시:
 ```bash
 git add posts/ && git commit -m "published <slot>" && git push origin HEAD:claude/adoring-pascal-qgkvgu

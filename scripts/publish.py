@@ -46,16 +46,26 @@ def call(method, path, soft=False, **params):
         sys.exit(msg)
 
 
-def wait_ready(cid, label):
-    for _ in range(40):
+def wait_ready(cid, label, tries=40, every=3):
+    for _ in range(tries):
         st = call("GET", cid, fields="status_code,status")
         code = st.get("status_code")
         if code == "FINISHED":
             return
         if code in ("ERROR", "EXPIRED"):
             sys.exit(f"{label} failed: {st}")
-        time.sleep(3)
+        time.sleep(every)
     sys.exit(f"{label} not ready in time")
+
+
+def reel_container(d, a, rel, post):
+    """Create (not publish) the reel container for reel.mp4. share_to_feed=false keeps the
+    profile grid to one entry per issue (the carousel); the reel still goes to the Reels tab."""
+    url = f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/reel.mp4"
+    rc = call("POST", f"{IG}/media", media_type="REELS", video_url=url, caption=post["caption"],
+              share_to_feed="false", soft=True)["id"]
+    wait_ready(rc, "reel", tries=60, every=5)
+    return rc
 
 
 def main():
@@ -65,6 +75,7 @@ def main():
     ap.add_argument("--gap-min", type=float, default=10, help="minutes between posts")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-story", action="store_true", help="skip the story teaser")
+    ap.add_argument("--no-reel", action="store_true", help="skip the reel")
     ap.add_argument("--validate", action="store_true",
                     help="full rehearsal: Instagram downloads every image and builds the carousel and story "
                          "containers, but nothing is published (unpublished containers expire after 24h)")
@@ -94,12 +105,13 @@ def publish_one(d, a):
     rel = os.path.relpath(os.path.abspath(d), os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
     urls = [f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/{s}" for s in slides]
 
-    check = urls + ([f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/story.jpg"] if os.path.exists(os.path.join(d, "story.jpg")) else [])
+    check = urls + [f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/{f}"
+                    for f in ("story.jpg", "reel.mp4") if os.path.exists(os.path.join(d, f))]
     for u in check:  # Instagram fails with an unhelpful error if a URL is not reachable
         with urllib.request.urlopen(urllib.request.Request(u, method="HEAD"), timeout=30) as r:
             if r.status != 200:
                 sys.exit(f"image not reachable: {u}")
-    print(f"{len(check)} images reachable (incl. story)" if len(check) > len(urls) else f"{len(urls)} images reachable")
+    print(f"{len(check)} files reachable ({len(urls)} cards + story/reel)")
     if a.dry_run:
         print("\n".join(urls))
         print("--- caption ---\n" + post["caption"])
@@ -120,6 +132,8 @@ def publish_one(d, a):
             sc = call("POST", f"{IG}/media", media_type="STORIES", image_url=story_url)["id"]
             wait_ready(sc, "story")
             print(f"VALIDATED story container {sc} — not published", flush=True)
+        if os.path.exists(os.path.join(d, "reel.mp4")) and not a.no_reel:
+            print(f"VALIDATED reel container {reel_container(d, a, rel, post)} — not published", flush=True)
         lim = call("GET", f"{IG}/content_publishing_limit", fields="config,quota_usage")
         print(f"publishing quota: {json.dumps(lim.get('data'))}", flush=True)
         return
@@ -153,6 +167,16 @@ def publish_one(d, a):
         except (SystemExit, KeyError, RuntimeError) as e:
             rec["story_error"] = str(e)
             print(f"story FAILED (post is fine): {e}", flush=True)
+    # Reel of the same cards (reel.mp4 from render.cjs). A failed reel never fails the post.
+    if os.path.exists(os.path.join(d, "reel.mp4")) and not a.no_reel:
+        try:
+            rc = reel_container(d, a, rel, post)
+            rec["reel_id"] = call("POST", f"{IG}/media_publish", creation_id=rc, soft=True)["id"]
+            rec["reel_permalink"] = call("GET", rec["reel_id"], fields="permalink").get("permalink")
+            print(f"reel published {rec['reel_permalink']}", flush=True)
+        except (SystemExit, KeyError, RuntimeError) as e:
+            rec["reel_error"] = str(e)
+            print(f"reel FAILED (post is fine): {e}", flush=True)
     json.dump(rec, open(os.path.join(d, "published.json"), "w"), indent=1)
     print("PUBLISHED", d, json.dumps(rec, ensure_ascii=False), flush=True)
 

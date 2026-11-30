@@ -220,9 +220,57 @@ async function main() {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(dir, "story.jpg"), type: "jpeg", quality: 90 });
 
+  // Reel: every card on a 9:16 frame (blurred card behind, card full width, hook text on top),
+  // then ffmpeg turns the frames into reel.mp4 with short crossfades.
+  const frameDir = path.join(dir, ".reel");
+  fs.mkdirSync(frameDir, { recursive: true });
+  const hook = post.reel_hook || post.cover.kicker || "오늘의 이슈";
+  for (let i = 0; i < files.length; i++) {
+    const b64 = fs.readFileSync(path.join(dir, files[i])).toString("base64");
+    const last = i === files.length - 1;
+    await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${fontFaces()}
+      *{margin:0;padding:0;box-sizing:border-box}
+      body{width:${W}px;height:${SH}px;font-family:P,sans-serif;background:#080808;color:#F5F2EC;overflow:hidden;word-break:keep-all}
+      .blur{position:absolute;inset:-60px;background:url(data:image/jpeg;base64,${b64}) center/cover;filter:blur(40px) brightness(.3)}
+      .top{position:absolute;top:120px;left:0;right:0;text-align:center}
+      .hook{display:inline-block;background:#FF4B2B;color:#fff;font-weight:900;font-size:44px;padding:16px 34px;border-radius:18px}
+      .card{position:absolute;left:0;top:${(SH - H) / 2 + 40}px;width:${W}px;height:${H}px;background:url(data:image/jpeg;base64,${b64}) center/cover}
+      .bot{position:absolute;bottom:130px;left:0;right:0;text-align:center;font-size:36px;font-weight:700;opacity:.9}
+      .dots{position:absolute;bottom:90px;left:0;right:0;display:flex;justify-content:center;gap:12px}
+      .dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.35);display:block}
+      .dots i.on{background:#FF4B2B}
+    </style></head><body><div class="blur"></div>
+      <div class="top"><span class="hook">${esc(i === 0 ? hook : last ? "정리 끝 ✅" : `${i} / ${files.length - 2}`)}</span></div>
+      <div class="card"></div>
+      <div class="bot">${last ? `팔로우 ${HANDLE} · 매일 아침·저녁 뉴스 1분 정리` : "끝까지 보면 정리 끝 👀"}</div>
+      <div class="dots">${files.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
+    </body></html>`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: path.join(frameDir, `f${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 92 });
+  }
   await browser.close();
+
+  // seconds each card stays on screen: cover short, text cards long enough to read, outro short
+  const dur = files.map((_, i) => (i === 0 ? 3 : i === files.length - 1 ? 2.5 : 5));
+  const X = 0.4; // crossfade
+  const args = ["-y", "-loglevel", "error"];
+  dur.forEach((d, i) => args.push("-loop", "1", "-t", String(d), "-i", path.join(frameDir, `f${String(i).padStart(2, "0")}.jpg`)));
+  args.push("-f", "lavfi", "-t", String(dur.reduce((a, b) => a + b, 0) - X * (dur.length - 1)), "-i", "anullsrc=r=44100:cl=stereo");
+  let chain = "", prev = "[0:v]", offset = 0;
+  for (let i = 1; i < dur.length; i++) {
+    offset += dur[i - 1] - X;
+    const out = i === dur.length - 1 ? "[v]" : `[x${i}]`;
+    chain += `${prev}[${i}:v]xfade=transition=fade:duration=${X}:offset=${offset.toFixed(2)}${out};`;
+    prev = out;
+  }
+  args.push("-filter_complex", chain.slice(0, -1), "-map", "[v]", "-map", `${dur.length}:a`,
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-preset", "medium", "-crf", "21",
+    "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", path.join(dir, "reel.mp4"));
+  require("child_process").execFileSync("ffmpeg", args, { stdio: "inherit" });
+  fs.rmSync(frameDir, { recursive: true, force: true });
+
   fs.writeFileSync(path.join(dir, "slides.json"), JSON.stringify(files, null, 1));
-  console.log(`rendered ${files.length} slides + story → ${dir}`);
+  console.log(`rendered ${files.length} slides + story + reel → ${dir}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

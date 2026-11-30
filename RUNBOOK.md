@@ -88,7 +88,7 @@ python3 scripts/fetch_photo.py "<인물 이름>" posts/<id>/photo0.jpg
 ```bash
 node scripts/render.cjs posts/<id>
 ```
-게시물마다 `cardNN.jpg`와 스토리용 `story.jpg`(9:16, 표지 + "프로필 눌러서 전체 카드 넘겨보기")가 생긴다.
+게시물마다 `cardNN.jpg`, 스토리용 `story.jpg`, **릴스용 `reel.mp4`**(9:16, 카드가 자동으로 넘어가는 약 20초 영상, 무음)와 스토리용 `story.jpg`(9:16, 표지 + "프로필 눌러서 전체 카드 넘겨보기")가 생긴다.
 생성된 `cardNN.jpg`를 직접 열어 글자 잘림·겹침·사진 얼굴 가림이 없는지 확인. 문제가 있으면 문구를 줄이고 다시 렌더.
 
 ## 5. 푸시 → 게시 (게시물 사이 30분 간격)
@@ -99,7 +99,9 @@ python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --dry-run
 python3 scripts/publish.py posts/<id1> --ref $REF --validate   # 리허설: 인스타가 이미지를 받아 게시물·스토리를 조립까지만 (게시 안 됨). 실패하면 원인을 고치고 다시
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 30 > work/publish.log 2>&1   # 백그라운드로 실행 (활동 제한 예방: 30분 간격)
 ```
-- 게시물이 올라가면 바로 같은 게시물의 **스토리(story.jpg)도 자동 업로드**된다. 스토리 실패는 게시물에 영향 없음
+- 게시물이 올라가면 바로 같은 게시물의 **스토리(story.jpg)와 릴스(reel.mp4)도 자동 업로드**된다.
+  릴스는 `share_to_feed=false`라 프로필 그리드에는 캐러셀만 남고 릴스 탭·추천에 노출된다. 릴스 실패는 게시물에 영향 없음(`reel_error`).
+- `post.json`에 `reel_hook`(릴스 첫 화면 상단 문구, 15자 안팎의 강한 질문/숫자)을 넣는다. 없으면 kicker가 쓰인다. 스토리 실패는 게시물에 영향 없음
   (`published.json`의 `story_error`에 기록 → 보고에 포함).
 - 순서: 가장 큰 이슈부터.
 - publish.py가 인스타 **활동 제한**(code 4 / 2207051)을 받으면 남은 게시를 멈춘다. 이때는 남은 게시물을 다시 시도하지 말고

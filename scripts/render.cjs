@@ -99,9 +99,11 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 /* ---- bright mood (post.mood = "light"): good news, benefits, tips ---- */
 .mood-light.imgcard,.mood-light.outro,.mood-light.cover{background:#F7F4EE;color:#141414}
 .mood-light .shade{background:linear-gradient(to bottom,rgba(247,244,238,.55) 0%,rgba(247,244,238,.1) 16%,rgba(247,244,238,.25) 34%,rgba(247,244,238,.92) 50%,#F7F4EE 58%)}
-.mood-light .shade.stock{background:linear-gradient(to bottom,rgba(247,244,238,.6) 0%,rgba(247,244,238,0) 14%,rgba(247,244,238,0) 32%,rgba(247,244,238,.9) 52%,#F7F4EE 60%)}
+.mood-light .shade.stock{background:linear-gradient(to bottom,rgba(247,244,238,.6) 0%,rgba(247,244,238,0) 12%,rgba(247,244,238,0) 24%,rgba(247,244,238,.85) 36%,#F7F4EE 44%)}
+.mood-light .bgimg.stock{height:46%}
 .mood-light .photo + .shade{background:linear-gradient(to bottom,rgba(247,244,238,.6) 0%,rgba(247,244,238,0) 14%)}
-.mood-light h1,.mood-light h2{text-shadow:none}
+.mood-light h1,.mood-light h2,.mood-light .kicker,.mood-light .tag{text-shadow:0 0 18px rgba(247,244,238,.95),0 0 6px rgba(247,244,238,.9)}
+.mood-light .tag{text-shadow:none}
 .mood-light .hl{color:#E8401E}
 .mood-light .why{background:#fff;color:#141414;box-shadow:0 6px 24px rgba(0,0,0,.06)}
 .mood-light .why .lbl,.mood-light .kicker{color:#E8401E}

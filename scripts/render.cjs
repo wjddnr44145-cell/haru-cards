@@ -31,12 +31,14 @@ function fontFaces() {
 }
 
 const BGS = fs.existsSync(BG_DIR) ? fs.readdirSync(BG_DIR).filter((f) => f.endsWith(".jpg")).map((f) => f.slice(0, -4)) : [];
-function bgLayer(name) {
+// name = library background ("economy") or a photo file in the post folder ("bg1.jpg", e.g. Unsplash)
+function bgLayer(name, dir) {
   if (!name) return "";
-  const f = path.join(BG_DIR, `${name}.jpg`);
+  const f = name.endsWith(".jpg") ? path.join(dir, name) : path.join(BG_DIR, `${name}.jpg`);
   if (!fs.existsSync(f)) throw new Error(`unknown bg "${name}". available: ${BGS.join(", ")}`);
   const b64 = fs.readFileSync(f).toString("base64");
-  return `<div class="bgimg" style="background-image:url(data:image/jpeg;base64,${b64})"></div><div class="shade"></div>`;
+  const stock = name.endsWith(".jpg") ? " stock" : "";
+  return `<div class="bgimg${stock}" style="background-image:url(data:image/jpeg;base64,${b64})"></div><div class="shade${stock}"></div>`;
 }
 
 const CSS = `
@@ -87,6 +89,8 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .bgimg.photo{left:auto;right:0;top:0;bottom:auto;width:66%;height:66%;background-repeat:no-repeat;background-size:100% 100%,100% 100%,cover;background-position:center,center,center 15%}
 .photo + .shade{background:linear-gradient(to bottom,rgba(8,8,8,.55) 0%,rgba(8,8,8,0) 14%)}
 .credit{position:absolute;right:24px;top:118px;z-index:2;font-size:17px;font-weight:500;color:rgba(255,255,255,.75);background:rgba(0,0,0,.45);padding:5px 10px;border-radius:6px;max-width:60%;text-align:right}
+.bgimg.stock{bottom:auto;height:60%;background-position:center 40%}
+.shade.stock{background:linear-gradient(to bottom,rgba(8,8,8,.45) 0%,rgba(8,8,8,.05) 14%,rgba(8,8,8,.05) 32%,rgba(8,8,8,.85) 52%,#080808 60%)}
 .imgcard .why{margin-top:46px;background:rgba(255,255,255,.09);color:#F5F2EC}
 .imgcard .why .lbl{color:#FF6A4D}
 .imgcard .hl{color:#FF5A3C}
@@ -121,7 +125,7 @@ function coverSlide(post, dir) {
   const credit = post.cover.photo ? post.cover.photo_credit : lead.photo_credit;
   const bg = photo || post.cover.bg || lead.bg;
   const toc = post.items.map((it, i) => `<li><span class="n">${String(i + 1).padStart(2, "0")}</span><span>${esc(it.short || it.headline)}</span></li>`).join("");
-  const layer = photo ? photoLayer(dir, photo) + creditTag(credit) : bgLayer(bg);
+  const layer = photo ? photoLayer(dir, photo) + creditTag(credit) : bgLayer(bg, dir) + creditTag(post.cover.bg ? post.cover.bg_credit : lead.bg_credit);
   return `<div class="slide dark cover ${bg ? "imgcard" : ""}">${layer}${top(post)}
     <div class="${bg ? "body" : ""}">
       <div class="kicker">${esc(post.cover.kicker)}</div>
@@ -134,7 +138,7 @@ function coverSlide(post, dir) {
 
 function newsSlide(post, it, i, total, dir) {
   const pts = it.points.map((p) => `<li>${rich(p)}</li>`).join("");
-  const layer = it.photo ? photoLayer(dir, it.photo) + creditTag(it.photo_credit) : bgLayer(it.bg);
+  const layer = it.photo ? photoLayer(dir, it.photo) + creditTag(it.photo_credit) : bgLayer(it.bg, dir) + creditTag(it.bg_credit);
   const img = it.photo || it.bg;
   return `<div class="slide news ${img ? "imgcard" : "light"}">${layer}<div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
     <div class="${img ? "body" : ""}">

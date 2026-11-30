@@ -72,6 +72,19 @@ python3 scripts/fetch_article.py <n.news.naver.com/article/... URL> ...
 혐의·의혹은 "의혹", "주장"으로 명시. 자극적인 건 **제목의 궁금증과 디자인**으로 하고, 사실을 부풀리지 않는다.
 보도에서 '불륜 상대' 같은 사생활 표현이 나와도 카드에는 확인된 사실(직책·관계 기업 등)만 쓴다.
 
+## 3-0. 내용에 맞는 사진 배경 (Unsplash, 무료)
+표지와 item마다 **그 카드 내용에 맞는 사진**을 Unsplash에서 골라 배경으로 쓴다 (카테고리 고정 배경은 대체용).
+1. 장면을 영어로 짧게 검색: `mcp__Unsplash__search_photos` (`query` 예: "credit cards in wallet", `orientation: "portrait"`,
+   `per_page: 3`, `plus: "none"`). 개념이 여러 개면 따로 검색. 결과의 `alt_description`을 보고 내용에 맞는 것을 고른다.
+2. `mcp__Unsplash__download_asset`(asset_id)로 받은 url에 `&w=1080`을 붙여 `posts/<id>/bg0.jpg`(표지), `bg1.jpg`… 로 저장:
+   `curl -s -o posts/<id>/bg1.jpg "<url>&w=1080"`
+3. post.json: `cover.bg = "bg0.jpg"`, `cover.bg_credit = "사진: <작가 이름> / Unsplash"`, item도 `bg`/`bg_credit` 같은 방식.
+   캡션 출처 줄 다음에 `사진: Unsplash (<작가1>, <작가2> …)` 한 줄.
+4. 고르는 기준: 사람 얼굴이 크게 나온 사진·특정 브랜드 로고가 주인공인 사진·사건 현장처럼 오해를 부를 사진은 피한다.
+   사건·사고 기사는 실제 현장처럼 보이는 사진 대신 상징적인 사진(예: 개인정보 유출 → 스마트폰 잠금화면)을 쓴다.
+5. 같은 게시물 안에서 같은 사진을 반복하지 않는다. 적당한 사진이 없으면 그 카드만 기존 `assets/bg` 배경을 쓴다.
+   (중심 인물이 있으면 아래 3-1의 인물 사진이 우선)
+
 ## 3-1. 인물 사진 (자유 라이선스만)
 이슈의 **중심 인물**(그 사람이 직접 한 말·행동이 기사 주제인 경우)이 있으면 사진을 찾는다:
 ```bash

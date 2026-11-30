@@ -58,6 +58,20 @@ def wait_ready(cid, label, tries=40, every=3):
     sys.exit(f"{label} not ready in time")
 
 
+def publish_container(cid, label):
+    """media_publish with retries while Instagram still answers 'media not ready' (code 9007 / 2207027)."""
+    for attempt in range(8):
+        try:
+            return call("POST", f"{IG}/media_publish", creation_id=cid, soft=True)
+        except RuntimeError as e:
+            if "2207027" in str(e) or '"code":9007' in str(e):
+                print(f"{label}: media not ready yet, retry in 20s ({attempt + 1}/8)", flush=True)
+                time.sleep(20)
+                continue
+            raise
+    raise RuntimeError(f"{label}: media still not ready after retries")
+
+
 def reel_container(d, a, rel, post):
     """Create (not publish) the reel container for reel.mp4. share_to_feed=false keeps the
     profile grid to one entry per issue (the carousel); the reel still goes to the Reels tab."""
@@ -141,7 +155,7 @@ def publish_one(d, a):
         return
     publish_warning = None
     try:
-        media_id = call("POST", f"{IG}/media_publish", creation_id=carousel, soft=True)["id"]
+        media_id = publish_container(carousel, "post")["id"]
     except RuntimeError as e:
         # Instagram sometimes answers an error (e.g. 403 code 4 "action blocked") although the
         # post went live. Check the newest post before calling it a failure, so we never re-post.
@@ -169,7 +183,7 @@ def publish_one(d, a):
             story_url = f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/story.jpg"
             sc = call("POST", f"{IG}/media", media_type="STORIES", image_url=story_url, soft=True)["id"]
             wait_ready(sc, "story")
-            rec["story_id"] = call("POST", f"{IG}/media_publish", creation_id=sc, soft=True)["id"]
+            rec["story_id"] = publish_container(sc, "story")["id"]
             print("story published", flush=True)
         except (SystemExit, KeyError, RuntimeError) as e:
             rec["story_error"] = str(e)
@@ -180,7 +194,7 @@ def publish_one(d, a):
         time.sleep(a.step_gap_min * 60)
         try:
             rc = reel_container(d, a, rel, post)
-            rec["reel_id"] = call("POST", f"{IG}/media_publish", creation_id=rc, soft=True)["id"]
+            rec["reel_id"] = publish_container(rc, "reel")["id"]
             rec["reel_permalink"] = call("GET", rec["reel_id"], fields="permalink").get("permalink")
             print(f"reel published {rec['reel_permalink']}", flush=True)
         except (SystemExit, KeyError, RuntimeError) as e:

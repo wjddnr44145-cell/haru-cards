@@ -76,6 +76,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-story", action="store_true", help="skip the story teaser")
     ap.add_argument("--no-reel", action="store_true", help="skip the reel")
+    ap.add_argument("--step-gap-min", type=float, default=3,
+                    help="minutes to wait between the post, its story and its reel")
     ap.add_argument("--validate", action="store_true",
                     help="full rehearsal: Instagram downloads every image and builds the carousel and story "
                          "containers, but nothing is published (unpublished containers expire after 24h)")
@@ -158,6 +160,8 @@ def publish_one(d, a):
 
     # Story teaser for the post (story.jpg from render.cjs). A failed story never fails the post.
     if os.path.exists(os.path.join(d, "story.jpg")) and not a.no_story:
+        print(f"waiting {a.step_gap_min} min before the story", flush=True)
+        time.sleep(a.step_gap_min * 60)
         try:
             story_url = f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/story.jpg"
             sc = call("POST", f"{IG}/media", media_type="STORIES", image_url=story_url, soft=True)["id"]
@@ -169,6 +173,8 @@ def publish_one(d, a):
             print(f"story FAILED (post is fine): {e}", flush=True)
     # Reel of the same cards (reel.mp4 from render.cjs). A failed reel never fails the post.
     if os.path.exists(os.path.join(d, "reel.mp4")) and not a.no_reel:
+        print(f"waiting {a.step_gap_min} min before the reel", flush=True)
+        time.sleep(a.step_gap_min * 60)
         try:
             rc = reel_container(d, a, rel, post)
             rec["reel_id"] = call("POST", f"{IG}/media_publish", creation_id=rc, soft=True)["id"]

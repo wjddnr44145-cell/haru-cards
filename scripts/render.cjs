@@ -96,6 +96,21 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .imgcard .hl{color:#FF5A3C}
 .imgcard h1,.imgcard h2{text-shadow:0 4px 30px rgba(0,0,0,.6)}
 
+/* ---- bright mood (post.mood = "light"): good news, benefits, tips ---- */
+.mood-light.imgcard,.mood-light.outro,.mood-light.cover{background:#F7F4EE;color:#141414}
+.mood-light .shade{background:linear-gradient(to bottom,rgba(247,244,238,.55) 0%,rgba(247,244,238,.1) 16%,rgba(247,244,238,.25) 34%,rgba(247,244,238,.92) 50%,#F7F4EE 58%)}
+.mood-light .shade.stock{background:linear-gradient(to bottom,rgba(247,244,238,.6) 0%,rgba(247,244,238,0) 14%,rgba(247,244,238,0) 32%,rgba(247,244,238,.9) 52%,#F7F4EE 60%)}
+.mood-light .photo + .shade{background:linear-gradient(to bottom,rgba(247,244,238,.6) 0%,rgba(247,244,238,0) 14%)}
+.mood-light h1,.mood-light h2{text-shadow:none}
+.mood-light .hl{color:#E8401E}
+.mood-light .why{background:#fff;color:#141414;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+.mood-light .why .lbl,.mood-light .kicker{color:#E8401E}
+.mood-light .toc,.mood-light .toc li{border-color:rgba(20,20,20,.14)}
+.mood-light .cta span{border-color:rgba(20,20,20,.25)}
+.mood-light .cta span.on{color:#fff}
+.mood-light .credit{background:rgba(255,255,255,.7);color:rgba(20,20,20,.75)}
+.mood-light .cover .sub,.mood-light.cover .sub{opacity:.75}
+
 /* outro */
 .outro{justify-content:center}
 .outro .big{margin:0 80px;font-size:92px;line-height:1.15;font-weight:900;letter-spacing:-.035em}
@@ -106,9 +121,10 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 `;
 
 // Licensed news photo (from scripts/fetch_photo.py) shown in the upper part of the card.
-function photoLayer(dir, file) {
+function photoLayer(dir, file, mood) {
   const b64 = fs.readFileSync(path.join(dir, file)).toString("base64");
-  const fade = "linear-gradient(to right,#080808 0%,rgba(8,8,8,.6) 22%,rgba(8,8,8,0) 50%),linear-gradient(to top,#080808 0%,rgba(8,8,8,.7) 25%,rgba(8,8,8,0) 55%)";
+  const c = mood === "light" ? "247,244,238" : "8,8,8";
+  const fade = `linear-gradient(to right,rgb(${c}) 0%,rgba(${c},.6) 22%,rgba(${c},0) 50%),linear-gradient(to top,rgb(${c}) 0%,rgba(${c},.7) 25%,rgba(${c},0) 55%)`;
   return `<div class="bgimg photo" style="background-image:${fade},url(data:image/jpeg;base64,${b64})"></div><div class="shade"></div>`;
 }
 function creditTag(credit) {
@@ -125,8 +141,8 @@ function coverSlide(post, dir) {
   const credit = post.cover.photo ? post.cover.photo_credit : lead.photo_credit;
   const bg = photo || post.cover.bg || lead.bg;
   const toc = post.items.map((it, i) => `<li><span class="n">${String(i + 1).padStart(2, "0")}</span><span>${esc(it.short || it.headline)}</span></li>`).join("");
-  const layer = photo ? photoLayer(dir, photo) + creditTag(credit) : bgLayer(bg, dir) + creditTag(post.cover.bg ? post.cover.bg_credit : lead.bg_credit);
-  return `<div class="slide dark cover ${bg ? "imgcard" : ""}">${layer}${top(post)}
+  const layer = photo ? photoLayer(dir, photo, post.mood) + creditTag(credit) : bgLayer(bg, dir) + creditTag(post.cover.bg ? post.cover.bg_credit : lead.bg_credit);
+  return `<div class="slide dark cover ${bg ? "imgcard" : ""} mood-${post.mood || "dark"}">${layer}${top(post)}
     <div class="${bg ? "body" : ""}">
       <div class="kicker">${esc(post.cover.kicker)}</div>
       <h1>${rich(post.cover.title)}</h1>
@@ -138,9 +154,9 @@ function coverSlide(post, dir) {
 
 function newsSlide(post, it, i, total, dir) {
   const pts = it.points.map((p) => `<li>${rich(p)}</li>`).join("");
-  const layer = it.photo ? photoLayer(dir, it.photo) + creditTag(it.photo_credit) : bgLayer(it.bg, dir) + creditTag(it.bg_credit);
+  const layer = it.photo ? photoLayer(dir, it.photo, post.mood) + creditTag(it.photo_credit) : bgLayer(it.bg, dir) + creditTag(it.bg_credit);
   const img = it.photo || it.bg;
-  return `<div class="slide news ${img ? "imgcard" : "light"}">${layer}<div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
+  return `<div class="slide news ${img ? "imgcard" : "light"} mood-${post.mood || "dark"}">${layer}<div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
     <div class="${img ? "body" : ""}">
       <span class="tag">${esc(it.tag)}</span>
       <h2>${rich(it.headline)}</h2>
@@ -152,7 +168,7 @@ function newsSlide(post, it, i, total, dir) {
 
 function outroSlide(post) {
   const o = post.outro || {};
-  return `<div class="slide dark outro"><div style="position:absolute;top:0;left:0;right:0">${top(post)}</div>
+  return `<div class="slide dark outro mood-${post.mood || "dark"}"><div style="position:absolute;top:0;left:0;right:0">${top(post)}</div>
     <div class="big">${rich(o.title || "오늘 뉴스,\n여기까지 **딱 1분.**")}</div>
     <div class="small">${rich(o.sub || "매일 아침·저녁, 꼭 알아야 할 뉴스만 골라 카드로 정리해 드려요.")}</div>
     <div class="cta"><span class="on">팔로우 ${HANDLE}</span><span>저장하기</span><span>친구에게 공유</span></div></div>`;

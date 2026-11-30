@@ -96,9 +96,10 @@ node scripts/render.cjs posts/<id>
 git add posts/ && git commit -m "posts <slot>" && git push origin HEAD:claude/adoring-pascal-qgkvgu
 REF=$(git rev-parse HEAD)
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --dry-run
-python3 scripts/publish.py posts/<id1> --ref $REF --validate   # 리허설: 인스타가 이미지를 받아 게시물·스토리를 조립까지만 (게시 안 됨). 실패하면 원인을 고치고 다시
 python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 30 > work/publish.log 2>&1   # 백그라운드로 실행 (활동 제한 예방: 30분 간격)
 ```
+- **실제 게시 직전에 `--validate`(리허설)를 돌리지 않는다.** 같은 이미지로 짧은 시간에 게시물 틀을 두 번 만들면
+  인스타가 스팸으로 보고 "행동 차단" 응답을 준 것으로 보인다. 게시 전 확인은 `--dry-run`(파일 접근 확인)만 한다.
 - 게시물이 올라가면 바로 같은 게시물의 **스토리(story.jpg)와 릴스(reel.mp4)도 자동 업로드**된다.
   릴스는 `share_to_feed=false`라 프로필 그리드에는 캐러셀만 남고 릴스 탭·추천에 노출된다. 릴스 실패는 게시물에 영향 없음(`reel_error`).
 - `post.json`에 `reel_hook`(릴스 첫 화면 상단 문구, 15자 안팎의 강한 질문/숫자)을 넣는다. 없으면 kicker가 쓰인다. 스토리 실패는 게시물에 영향 없음

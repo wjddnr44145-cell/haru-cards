@@ -147,4 +147,4 @@ git add posts/ && git commit -m "published <slot>" && git push origin HEAD:claud
 - 뉴스 소스 하나가 막혀도 나머지로 진행. 둘 다 막히면 게시하지 말고 원인을 보고.
 - Graph API 오류(토큰 만료 code 190 등)면 남은 게시를 멈추고 오류 전문을 보고. 같은 게시물을 두 번 올리지 않는다
   (`published.json`이 있으면 publish.py가 막아 준다).
-- 마지막에 카테고리별 게시 링크(permalink)와 이슈 제목을 짧게 보고.
+- **사용자 요청(12/1): 정상 게시는 보고하지 않는다.** 실패·차단·중단 등 문제가 있을 때만 한국어로 짧게 보고한다.

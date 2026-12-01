@@ -131,6 +131,9 @@ python3 scripts/publish.py posts/<id1> posts/<id2> ... --ref $REF --gap-min 30 >
   인스타가 스팸으로 보고 "행동 차단" 응답을 준 것으로 보인다. 게시 전 확인은 `--dry-run`(파일 접근 확인)만 한다.
 - 게시물이 올라가면 **3분 뒤 스토리(story.jpg), 다시 3분 뒤 릴스(reel.mp4)**가 자동 업로드된다 (`--step-gap-min 3`, 기본값).
   릴스는 `share_to_feed=false`라 프로필 그리드에는 캐러셀만 남고 릴스 탭·추천에 노출된다. 릴스 실패는 게시물에 영향 없음(`reel_error`).
+- 릴스에는 **배경음악이 자동으로** 들어간다: `assets/music/`의 직접 만든 곡(저작권 없음, `scripts/make_music.py`) 중
+  mood에 맞는 곡(light_* / dark_* / 그 외 neutral_*)을 고른다. 특정 곡을 원하면 `post.json`에 `"music": "neutral_2"`.
+  인스타 추천 음악은 API로 넣을 수 없다 → 특히 반응이 좋을 이슈는 사용자가 앱에서 직접 추천 음악을 붙여 올리기도 한다.
 - `post.json`에 `reel_hook`(릴스 첫 화면 상단 문구, 15자 안팎의 강한 질문/숫자)을 넣는다. 없으면 kicker가 쓰인다. 스토리 실패는 게시물에 영향 없음
   (`published.json`의 `story_error`에 기록 → 보고에 포함).
 - 순서: 가장 큰 이슈부터.

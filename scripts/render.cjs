@@ -277,7 +277,23 @@ async function main() {
   const X = 0.4; // crossfade
   const args = ["-y", "-loglevel", "error"];
   dur.forEach((d, i) => args.push("-loop", "1", "-t", String(d), "-i", path.join(frameDir, `f${String(i).padStart(2, "0")}.jpg`)));
-  args.push("-f", "lavfi", "-t", String(dur.reduce((a, b) => a + b, 0) - X * (dur.length - 1)), "-i", "anullsrc=r=44100:cl=stereo");
+  // Background music: post.music ("light_1" …) or picked by mood from assets/music (made by make_music.py).
+  const total = dur.reduce((a, b) => a + b, 0) - X * (dur.length - 1);
+  const MUSIC_DIR = path.join(ROOT, "assets/music");
+  const pool = fs.existsSync(MUSIC_DIR) ? fs.readdirSync(MUSIC_DIR).filter((f) => f.endsWith(".mp3")) : [];
+  const moodKey = post.mood === "light" ? "light" : post.mood === "dark" ? "dark" : "neutral";
+  let music = post.music ? `${post.music}.mp3` : null;
+  if (!music) {
+    const cands = pool.filter((f) => f.startsWith(moodKey)).sort();
+    const h = [...(post.id || "")].reduce((a, c) => a + c.charCodeAt(0), 0);
+    music = cands.length ? cands[h % cands.length] : null;
+  }
+  if (music && fs.existsSync(path.join(MUSIC_DIR, music))) {
+    args.push("-stream_loop", "-1", "-i", path.join(MUSIC_DIR, music));
+    console.log(`reel music: ${music}`);
+  } else {
+    args.push("-f", "lavfi", "-t", String(total), "-i", "anullsrc=r=44100:cl=stereo");
+  }
   let chain = "", prev = "[0:v]", offset = 0;
   for (let i = 1; i < dur.length; i++) {
     offset += dur[i - 1] - X;
@@ -285,7 +301,8 @@ async function main() {
     chain += `${prev}[${i}:v]xfade=transition=fade:duration=${X}:offset=${offset.toFixed(2)}${out};`;
     prev = out;
   }
-  args.push("-filter_complex", chain.slice(0, -1), "-map", "[v]", "-map", `${dur.length}:a`,
+  chain += `[${dur.length}:a]atrim=0:${total.toFixed(2)},afade=t=in:d=0.8,afade=t=out:st=${(total - 2).toFixed(2)}:d=2,volume=0.85[a];`;
+  args.push("-filter_complex", chain.slice(0, -1), "-map", "[v]", "-map", "[a]",
     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-preset", "medium", "-crf", "21",
     "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", path.join(dir, "reel.mp4"));
   require("child_process").execFileSync("ffmpeg", args, { stdio: "inherit" });

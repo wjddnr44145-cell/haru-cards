@@ -175,6 +175,16 @@ def publish_one(d, a):
         rec["publish_warning"] = publish_warning
     print(f"post published {link}", flush=True)
 
+    # First comment from the account itself (post.json "first_comment"): a short question that
+    # invites replies. A failed comment never fails the post.
+    if post.get("first_comment"):
+        try:
+            rec["comment_id"] = call("POST", f"{media_id}/comments", message=post["first_comment"], soft=True)["id"]
+            print("first comment posted", flush=True)
+        except (KeyError, RuntimeError) as e:
+            rec["comment_error"] = str(e)
+            print(f"first comment FAILED (post is fine): {e}", flush=True)
+
     # Story teaser for the post (story.jpg from render.cjs). A failed story never fails the post.
     if os.path.exists(os.path.join(d, "story.jpg")) and not a.no_story:
         print(f"waiting {a.step_gap_min} min before the story", flush=True)

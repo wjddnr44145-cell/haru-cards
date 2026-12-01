@@ -207,6 +207,13 @@ def publish_one(d, a):
             rec["reel_id"] = publish_container(rc, "reel")["id"]
             rec["reel_permalink"] = call("GET", rec["reel_id"], fields="permalink").get("permalink")
             print(f"reel published {rec['reel_permalink']}", flush=True)
+            reel_msg = post.get("reel_comment") or post.get("first_comment")
+            if reel_msg:
+                try:
+                    rec["reel_comment_id"] = call("POST", f"{rec['reel_id']}/comments", message=reel_msg, soft=True)["id"]
+                    print("reel comment posted", flush=True)
+                except (KeyError, RuntimeError) as ce:
+                    rec["reel_comment_error"] = str(ce)
         except (SystemExit, KeyError, RuntimeError) as e:
             rec["reel_error"] = str(e)
             print(f"reel FAILED (post is fine): {e}", flush=True)

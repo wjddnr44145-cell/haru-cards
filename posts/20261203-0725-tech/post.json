@@ -1,0 +1,66 @@
+{
+ "issue": "젠슨 황 美 하원 비공개 청문회(12/1, 12시간)에서 엔비디아 칩 中 우회 반출 '인정'(믹스·물레나르 의원 성명), 고의 반출은 부인, 루비오 '책임 물어야', 2일 뉴욕증시 AI주 약세·나스닥 0.45%↓",
+ "id": "20261203-0725-tech",
+ "mood": "dark",
+ "date_label": "12.03 THU · 밤사이 IT",
+ "reel_hook": "젠슨 황, 말 바꿨다",
+ "first_comment": "이번 일, AI·반도체 주가에 얼마나 영향 줄 것 같으세요? 🤔 반도체 투자하는 친구에게도 공유해 주세요 📤",
+ "cover": {
+  "kicker": "밤사이 IT 이슈",
+  "title": "12시간 청문회,\n젠슨 황 **“우회 반출 인정”**",
+  "sub": "엔비디아 칩 일부 중국行 인정… 고의 반출은 부인",
+  "photo": "photo0.jpg",
+  "photo_credit": "사진: Anderseidesvik / CC-BY-SA-4.0 · Wikimedia Commons",
+  "bg": "bg0.jpg",
+  "bg_credit": "사진: Jeffrey Clayton / Unsplash"
+ },
+ "items": [
+  {
+   "tag": "무슨 일?",
+   "short": "우회 반출 인정",
+   "headline": "“가짜 뉴스”라더니\n**선서하고 인정**",
+   "points": [
+    "1일 美 하원 비공개 청문회, 약 **12시간** 진행",
+    "믹스 의원 “칩 일부 **중국 우회 반출 인정**”",
+    "물레나르 위원장 “**‘가짜뉴스’ 주장 철회**”"
+   ],
+   "why_label": "황 CEO 입장",
+   "why": "수출통제법 **모두 준수**, 고의 반출 아냐… “엔비디아 제품 아닐 수도”",
+   "source": "JTBC · 서울신문",
+   "bg": "bg1.jpg",
+   "bg_credit": "사진: Raphael Assouline / Unsplash"
+  },
+  {
+   "tag": "시장 반응은?",
+   "short": "AI주 약세",
+   "headline": "엔비디아에 발목\n**나스닥 0.45%↓**",
+   "points": [
+    "2일 뉴욕증시 **AI 관련주 약세**로 3대 지수 혼조",
+    "나스닥 **24,689**(-0.45%), S&P500 -0.04%",
+    "다우는 **7거래일 연속 상승**(+0.63%)"
+   ],
+   "why_label": "왜 중요?",
+   "why": "엔비디아는 **삼성전자·SK하이닉스** HBM의 큰 고객",
+   "source": "국민일보 · 연합인포맥스",
+   "bg": "bg2.jpg",
+   "bg_credit": "사진: Jakub Żerdzicki / Unsplash"
+  },
+  {
+   "tag": "앞으로는?",
+   "short": "책임론·추가 조사",
+   "headline": "美 정부도 압박\n**“책임 물어야”**",
+   "points": [
+    "루비오 국무장관 “어떻게 들어갔는지 알고 **책임 물어야**”",
+    "매스트 외교위원장 “**의도적 외면** 분명히 존재”",
+    "민주당, 내년 1월 의회 개원 뒤 **철저 조사 예고**"
+   ],
+   "why_label": "체크",
+   "why": "추가 청문회·제재 여부가 **AI·반도체주 변수**",
+   "source": "JTBC · 국제신문",
+   "bg": "bg3.jpg",
+   "bg_credit": "사진: KC Shum / Unsplash"
+  }
+ ],
+ "outro": {"title": "밤사이 IT,\n**1분 정리 끝.**", "sub": "매일 아침·저녁, 돈 되고 쓸모 있는 뉴스만 골라 카드로 정리해 드려요."},
+ "caption": "💻 젠슨 황, 12시간 청문회서 “칩 중국 우회 반출 인정”\n\n✅ 美 하원 비공개 청문회서 엔비디아 칩 일부 중국 우회 반출 인정 (의원 성명)\n✅ 황 CEO \"수출통제법 준수, 고의 반출 아냐\"\n✅ 2일 뉴욕증시 AI주 약세, 나스닥 0.45%↓\n\n👉 넘겨서 시장 반응·앞으로 체크포인트까지\n🔔 매일 돈 되는 IT 뉴스는 @news___pick\n\n출처: JTBC, 서울신문, 국제신문, 국민일보\n사진: Anderseidesvik / CC-BY-SA-4.0 · Wikimedia Commons\n사진: Unsplash (Jeffrey Clayton, Raphael Assouline, Jakub Żerdzicki, KC Shum)\n\n#엔비디아 #젠슨황 #반도체 #AI #나스닥 #미국주식 #해외주식 #삼성전자 #SK하이닉스 #IT뉴스 #카드뉴스 #오늘의뉴스 #newspick"
+}

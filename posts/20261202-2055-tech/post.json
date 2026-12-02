@@ -1,0 +1,64 @@
+{
+ "issue": "AI 클로드 대화창에 '본사 폭파' 협박 글 쓴 남양주 40대, 앤트로픽→FBI 신고→한국 경찰 출동(12/2), 폭발물 없어 현장 종결",
+ "id": "20261202-2055-tech",
+ "mood": "dark",
+ "date_label": "12.02 WED · 오늘 IT",
+ "reel_hook": "AI한테 한 말, 경찰 왔다",
+ "first_comment": "AI 대화도 신고될 수 있다는 거, 알고 계셨어요? 😮 AI 자주 쓰는 친구에게 꼭 공유해 주세요 📤",
+ "cover": {
+  "kicker": "오늘의 IT 이슈",
+  "title": "AI에 ‘폭파’ 협박\n**FBI 거쳐 경찰 출동**",
+  "sub": "“홧김에 장난”이었지만… AI 대화창은 일기장이 아니다",
+  "bg": "bg0.jpg",
+  "bg_credit": "사진: Samsul / Unsplash"
+ },
+ "items": [
+  {
+   "tag": "무슨 일?",
+   "short": "AI 협박 → 경찰 출동",
+   "headline": "AI 채팅 한 줄에\n**경찰이 집으로**",
+   "points": [
+    "11월 24일 40대 A씨, 클로드에 **“본사 찾아가 폭파하겠다”**",
+    "2일 오전 11시께 남양주 A씨 집에 **경찰 출동·수색**",
+    "폭발물 없어 **현장 종결**, 아직 입건 안 돼"
+   ],
+   "why_label": "본인 진술",
+   "why": "“AI 답변이 마음에 안 들어 **홧김에 장난**으로 욕했다”",
+   "source": "뉴시스 · MBC",
+   "bg": "bg1.jpg",
+   "bg_credit": "사진: Pavol Duracka / Unsplash"
+  },
+  {
+   "tag": "어떻게 찾아냈나?",
+   "short": "앤트로픽→FBI→경찰",
+   "headline": "앤트로픽 → FBI\n**→ 한국 경찰**",
+   "points": [
+    "운영사 앤트로픽이 메시지를 감지해 **FBI에 신고**",
+    "FBI가 국제공조로 **경찰청에 전달**",
+    "경찰, **IP 주소 추적**으로 신원·주소 특정"
+   ],
+   "why_label": "약관 내용",
+   "why": "사망·중대한 신체 피해 위험 땐 **수사기관에 정보 공개 가능**",
+   "source": "MBC · 뉴시스",
+   "bg": "bg2.jpg",
+   "bg_credit": "사진: Valentin Lacoste / Unsplash"
+  },
+  {
+   "tag": "나한테 주는 교훈",
+   "short": "AI 쓸 때 주의할 점",
+   "headline": "AI 대화창은\n**일기장이 아니다**",
+   "points": [
+    "위험한 내용은 AI 회사가 **수사기관에 통보**할 수 있어",
+    "10월 미국에선 클로드에 총격 암시 글 쓴 여성 **기소**",
+    "장난·홧김이라도 **협박성 문장은 절대 금지**"
+   ],
+   "why_label": "생활 팁",
+   "why": "AI에 **개인정보·민감한 내용**도 함부로 입력하지 않기",
+   "source": "MBC",
+   "bg": "bg3.jpg",
+   "bg_credit": "사진: Haberdoedas / Unsplash"
+  }
+ ],
+ "outro": {"title": "오늘의 IT,\n**1분 정리 끝.**", "sub": "매일 아침·저녁, 돈 되고 쓸모 있는 뉴스만 골라 카드로 정리해 드려요."},
+ "caption": "🚨 AI에 '폭파' 협박 한 줄… FBI 거쳐 경찰이 집으로\n\n✅ 남양주 40대, 클로드 대화창에 \"본사 폭파하겠다\" 협박 글 (11/24)\n✅ 앤트로픽 → FBI 신고 → 한국 경찰, IP 추적해 2일 출동·수색\n✅ 폭발물 없어 현장 종결, \"홧김에 장난\" 진술\n\n📤 AI 자주 쓰는 친구에게 공유하기\n🔔 매일 쓸모 있는 IT 뉴스는 @news___pick\n\n출처: 뉴시스, MBC\n사진: Unsplash (Samsul, Pavol Duracka, Valentin Lacoste, Haberdoedas)\n\n#AI #클로드 #챗봇 #생성형AI #FBI #개인정보 #IT뉴스 #테크 #인공지능 #카드뉴스 #오늘의뉴스 #newspick"
+}

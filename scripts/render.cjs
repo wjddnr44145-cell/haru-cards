@@ -15,7 +15,7 @@ const FONT_DIR = path.join(ROOT, "node_modules/pretendard/dist/web/static/woff2"
 const BG_DIR = path.join(ROOT, "assets/bg");
 const W = 1080, H = 1350;
 const HANDLE = "@news___pick";
-const PERSONA = "🧑‍💼 하루 대리"; // the account's fixed voice (see RUNBOOK 3-A)
+const TAKE_LABEL = "📝 한 줄 정리"; // the account's closing note (see RUNBOOK 3-A)
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // **bold** → highlighted span, \n → line break
@@ -209,8 +209,8 @@ function outroSlide(post) {
   const o = post.outro || {};
   return `<div class="slide dark outro mood-${post.mood || "dark"}"><div style="position:absolute;top:0;left:0;right:0">${top(post)}</div>
     <div class="big">${rich(o.title || "오늘 뉴스,\n여기까지 **딱 1분.**")}</div>
-    <div class="small">${rich(o.sub || "월급쟁이 하루 대리가 매일 아침·저녁, 내 지갑에 닿는 뉴스만 골라 드려요.")}</div>
-    ${post.take ? `<div class="take"><span class="who">${esc(PERSONA)} 한마디</span>${rich(post.take)}</div>` : ""}
+    <div class="small">${rich(o.sub || "매일 아침·저녁, 내 지갑에 닿는 뉴스만 골라 정리해 드려요.")}</div>
+    ${post.take ? `<div class="take"><span class="who">${esc(TAKE_LABEL)}</span>${rich(post.take)}</div>` : ""}
     <div class="cta">${post.share_to ? `<span class="on">📤 ${esc(post.share_to)}께 공유</span><span>팔로우 ${HANDLE}</span>` : `<span class="on">팔로우 ${HANDLE}</span><span>저장하기</span><span>친구에게 공유</span>`}</div></div>`;
 }
 
@@ -381,7 +381,7 @@ async function motionReel(post, dir, files) {
     <div class="wrap">
       <span class="mlbl a" style="animation:pop .45s 7.15s both">💰 내 돈 포인트</span>
       <div class="money a" style="animation:up .5s 7.45s both">${rr(r.money)}</div>
-      ${post.take_short ? `<div class="rtake a" style="animation:up .45s 7.9s both"><b>${esc(PERSONA)}</b> ${rr(post.take_short)}</div>` : ""}
+      ${post.take_short ? `<div class="rtake a" style="animation:up .45s 7.9s both"><b>📝</b> ${rr(post.take_short)}</div>` : ""}
     </div>
     <div class="cta a" style="animation:up .45s 8.3s both">${post.share_to ? `<span class="on">📤 ${esc(post.share_to)}께 보내기</span><span>팔로우</span>` : post.items.some((x) => x.table) ? `<span class="on">💾 저장하고 내 경우 찾기</span><span>팔로우</span>` : `<span class="on">팔로우 ${HANDLE}</span><span>저장 💾</span>`}</div>
   </div>

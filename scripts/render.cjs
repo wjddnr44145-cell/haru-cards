@@ -15,6 +15,7 @@ const FONT_DIR = path.join(ROOT, "node_modules/pretendard/dist/web/static/woff2"
 const BG_DIR = path.join(ROOT, "assets/bg");
 const W = 1080, H = 1350;
 const HANDLE = "@news___pick";
+const PERSONA = "🧑‍💼 하루 대리"; // the account's fixed voice (see RUNBOOK 3-A)
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // **bold** → highlighted span, \n → line break
@@ -113,6 +114,26 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .mood-light .credit{background:rgba(255,255,255,.7);color:rgba(20,20,20,.75)}
 .mood-light .cover .sub,.mood-light.cover .sub{opacity:.75}
 
+/* lookup table card ("내 경우 찾기", item.table) */
+.tcard{background:#F7F4EE;color:#141414}
+.tcard.mood-dark{background:#121212;color:#F5F2EC}
+.tcard .tag{margin-top:96px;background:#FF4B2B;color:#fff}
+.tcard h2{margin:30px 80px 0;font-size:68px;line-height:1.18;font-weight:900;letter-spacing:-.035em}
+.tbl{margin:40px 80px 0;border-collapse:separate;border-spacing:0;width:calc(100% - 160px);font-size:34px;border-radius:20px;overflow:hidden}
+.tbl th{background:#141414;color:#fff;font-weight:800;padding:20px 18px;text-align:center;font-size:30px}
+.tcard.mood-dark .tbl th{background:#FF4B2B}
+.tbl td{padding:var(--pad,18px) 18px;text-align:center;font-weight:600;border-bottom:2px solid rgba(20,20,20,.08);background:#fff}
+.tcard.mood-dark .tbl td{background:#1d1d1d;border-color:rgba(255,255,255,.08)}
+.tbl td:first-child{font-weight:800;text-align:left;padding-left:26px}
+.tbl tr.on td{background:#FFE7DF;color:#141414}
+.tbl td b{color:#E8401E;font-weight:900}
+.tnote{margin:22px 80px 0;font-size:26px;line-height:1.45;opacity:.65;font-weight:500}
+.savehint{margin:26px 80px 0;align-self:flex-start;font-size:28px;font-weight:800;color:#E8401E}
+/* share badge on the cover, persona note on the outro */
+.share{align-self:flex-start;margin:0 80px 26px;background:#FF4B2B;color:#fff;font-weight:800;font-size:30px;padding:14px 26px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.take{margin:56px 80px 0;padding:34px 40px;border-radius:24px;background:rgba(255,255,255,.08);font-size:36px;line-height:1.5;font-weight:600}
+.mood-light .take{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+.take .who{display:block;font-size:28px;font-weight:900;color:#FF5A3C;margin-bottom:10px}
 /* outro */
 .outro{justify-content:center}
 .outro .big{margin:0 80px;font-size:92px;line-height:1.15;font-weight:900;letter-spacing:-.035em}
@@ -144,9 +165,10 @@ function coverSlide(post, dir) {
   const bg = photo || post.cover.bg || lead.bg;
   const toc = post.items.map((it, i) => `<li><span class="n">${String(i + 1).padStart(2, "0")}</span><span>${esc(it.short || it.headline)}</span></li>`).join("");
   const layer = photo ? photoLayer(dir, photo, post.mood) + creditTag(credit) : bgLayer(bg, dir) + creditTag(post.cover.bg ? post.cover.bg_credit : lead.bg_credit);
+  const share = post.share_to ? `<div class="share">📤 ${esc(post.share_to)}께 보내 주세요</div>` : "";
   return `<div class="slide dark cover ${bg ? "imgcard" : ""} mood-${post.mood || "dark"}">${layer}${top(post)}
     <div class="${bg ? "body" : ""}">
-      <div class="kicker">${esc(post.cover.kicker)}</div>
+      ${share}<div class="kicker">${esc(post.cover.kicker)}</div>
       <h1>${rich(post.cover.title)}</h1>
       ${post.cover.sub ? `<div class="sub">${rich(post.cover.sub)}</div>` : ""}
       <ul class="toc">${toc}</ul>
@@ -168,18 +190,32 @@ function newsSlide(post, it, i, total, dir) {
     <div class="bottom"><span class="muted">출처: ${esc(it.source)}</span><span class="muted">${i + 1} / ${total}</span></div></div>`;
 }
 
+function tableSlide(post, it, i, total) {
+  const t = it.table;
+  const head = t.cols.map((c) => `<th>${esc(c)}</th>`).join("");
+  const rows = t.rows.map((r, k) => `<tr class="${(t.highlight || []).includes(k) ? "on" : ""}">${r.map((c) => `<td>${rich(c)}</td>`).join("")}</tr>`).join("");
+  return `<div class="slide tcard mood-${post.mood || "light"}"><div class="bar" style="width:${((i + 1) / total) * 100}%"></div>${top(post)}
+    <span class="tag">${esc(it.tag || "내 경우 찾기")}</span>
+    <h2>${rich(it.headline)}</h2>
+    <table class="tbl" style="${t.rows.length <= 4 ? "font-size:42px;--pad:34px" : t.rows.length <= 6 ? "font-size:37px;--pad:24px" : "font-size:32px;--pad:16px"}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+    ${t.note ? `<div class="tnote">${rich(t.note)}</div>` : ""}
+    <div class="savehint">💾 저장해 두고 내 경우 찾아보세요</div>
+    <div class="bottom"><span class="muted">출처: ${esc(it.source)}</span><span class="muted">${i + 1} / ${total}</span></div></div>`;
+}
+
 function outroSlide(post) {
   const o = post.outro || {};
   return `<div class="slide dark outro mood-${post.mood || "dark"}"><div style="position:absolute;top:0;left:0;right:0">${top(post)}</div>
     <div class="big">${rich(o.title || "오늘 뉴스,\n여기까지 **딱 1분.**")}</div>
-    <div class="small">${rich(o.sub || "매일 아침·저녁, 내 지갑에 닿는 뉴스만 골라 정리해 드려요.")}</div>
-    <div class="cta"><span class="on">팔로우 ${HANDLE}</span><span>저장하기</span><span>친구에게 공유</span></div></div>`;
+    <div class="small">${rich(o.sub || "월급쟁이 하루 대리가 매일 아침·저녁, 내 지갑에 닿는 뉴스만 골라 드려요.")}</div>
+    ${post.take ? `<div class="take"><span class="who">${esc(PERSONA)} 한마디</span>${rich(post.take)}</div>` : ""}
+    <div class="cta">${post.share_to ? `<span class="on">📤 ${esc(post.share_to)}께 공유</span><span>팔로우 ${HANDLE}</span>` : `<span class="on">팔로우 ${HANDLE}</span><span>저장하기</span><span>친구에게 공유</span>`}</div></div>`;
 }
 
 async function main() {
   const dir = path.resolve(process.argv[2] || "");
   const post = JSON.parse(fs.readFileSync(path.join(dir, "post.json"), "utf8"));
-  const slides = [coverSlide(post, dir), ...post.items.map((it, i) => newsSlide(post, it, i, post.items.length, dir)), outroSlide(post)];
+  const slides = [coverSlide(post, dir), ...post.items.map((it, i) => (it.table ? tableSlide : newsSlide)(post, it, i, post.items.length, dir)), outroSlide(post)];
   if (slides.length > 10) throw new Error("Instagram carousels allow at most 10 slides");
 
   const browser = await chromium.launch();
@@ -303,6 +339,8 @@ async function motionReel(post, dir, files) {
   .beat .n{flex:none;width:84px;height:84px;border-radius:50%;background:#FF4B2B;color:#fff;font-size:46px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-top:4px}
   .mlbl{display:inline-block;align-self:flex-start;background:#FF4B2B;color:#fff;font-size:46px;font-weight:900;padding:14px 30px;border-radius:16px}
   .money{margin-top:44px;font-size:88px;font-weight:900;line-height:1.24;letter-spacing:-.04em}
+  .rtake{margin-top:40px;font-size:44px;font-weight:700;line-height:1.4;opacity:.9}
+  .rtake b{color:${acc};font-weight:900}
   .cta{position:absolute;bottom:260px;left:90px;right:90px;display:flex;gap:22px;opacity:0}
   .cta span{border:3px solid ${light ? "rgba(20,20,20,.3)" : "rgba(245,242,236,.4)"};border-radius:999px;padding:20px 34px;font-size:38px;font-weight:800}
   .cta span.on{background:#FF4B2B;border-color:#FF4B2B;color:#fff}
@@ -341,8 +379,9 @@ async function motionReel(post, dir, files) {
     <div class="wrap">
       <span class="mlbl a" style="animation:pop .45s 7.15s both">💰 내 돈 포인트</span>
       <div class="money a" style="animation:up .5s 7.45s both">${rr(r.money)}</div>
+      ${post.take_short ? `<div class="rtake a" style="animation:up .45s 7.9s both"><b>${esc(PERSONA)}</b> ${rr(post.take_short)}</div>` : ""}
     </div>
-    <div class="cta a" style="animation:up .45s 8.3s both"><span class="on">팔로우 ${HANDLE}</span><span>저장 💾</span></div>
+    <div class="cta a" style="animation:up .45s 8.3s both">${post.share_to ? `<span class="on">📤 ${esc(post.share_to)}께 보내기</span><span>팔로우</span>` : post.items.some((x) => x.table) ? `<span class="on">💾 저장하고 내 경우 찾기</span><span>팔로우</span>` : `<span class="on">팔로우 ${HANDLE}</span><span>저장 💾</span>`}</div>
   </div>
   </body></html>`;
   const browser = await chromium.launch();
@@ -356,7 +395,7 @@ async function motionReel(post, dir, files) {
       while (el.scrollWidth > el.parentElement.clientWidth && f > 120) { f -= 8; el.style.fontSize = f + "px"; }
     }
     for (const w of document.querySelectorAll(".wrap")) {
-      const kids = [...w.querySelectorAll(".hook,.beat,.money")];
+      const kids = [...w.querySelectorAll(".hook,.beat,.money,.rtake")];
       const els = [...w.children];
       const used = () => {
         const r = els.map((e) => e.getBoundingClientRect());

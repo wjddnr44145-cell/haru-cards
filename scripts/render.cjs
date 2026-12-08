@@ -113,6 +113,23 @@ tr.on td:first-child{font-weight:800}
 .btn{display:flex;align-items:center;justify-content:center;height:112px;border-radius:28px;font-size:36px;font-weight:800}
 .btn.p{background:${C.blue};color:#fff}.btn.g{background:${C.grey};color:${C.sub}}
 .btn+.btn{margin-top:18px}
+/* image-led cover */
+.cvp .hero{position:absolute;left:0;right:0;top:0;height:${k(800)};background:${C.grey} center/cover}
+.cvp .hero:before{content:"";position:absolute;left:0;right:0;top:0;height:220px;background:linear-gradient(rgba(0,0,0,.45),transparent)}
+.cvp .hd .logo,.cvp .hd .pg{color:#fff}
+.cvp .hd .logo i{background:#fff}.cvp .hd .logo i:after{background:${C.blue}}
+.cvp .badge{position:absolute;left:96px;top:calc(${k(800)} - 96px);z-index:4;background:${C.blue};color:#fff;border-radius:32px;padding:18px 40px 22px;font-size:${k(112)};font-weight:900;letter-spacing:-.05em;line-height:1;white-space:nowrap;box-shadow:0 18px 40px rgba(47,107,255,.35)}
+.cvp .badge.r{background:${C.red};box-shadow:0 18px 40px rgba(240,68,82,.35)}
+.cvp .pcredit{position:absolute;right:30px;top:calc(${k(800)} - 40px);font-size:18px;color:rgba(255,255,255,.8);z-index:3}
+.cvp .m{top:calc(${k(800)} + 70px)}
+.cvp h1{margin-top:${k(18)};font-size:${k(80)}}
+.cvp .sub{margin-top:${k(20)};font-size:${k(32)}}
+.cvp .m .chip{margin-bottom:${k(6)}}
+/* art & photos on content cards */
+.art{position:absolute;right:70px;top:150px;width:${k(270)};height:${k(270)};background:center/contain no-repeat;z-index:1;mix-blend-mode:multiply}
+.has-art h2,.has-art .k{max-width:640px}
+.has-art .blk:first-of-type{margin-top:${k(70)}}
+.iphoto{margin-top:${k(40)};height:${k(430)};border-radius:36px;background:${C.grey} center/cover;flex:none}
 `;
 }
 
@@ -127,6 +144,14 @@ function cover(post, dir, total) {
   const file = photoFile(dir, c.photo, c.bg);
   const credit = c.photo && file === c.photo ? c.photo_credit : c.bg_credit;
   const big = c.big || (post.reel && post.reel.big);
+  if (file) {
+    return `<div class="s cvp"><div class="hero" style="background-image:url(${fileUrl(path.join(dir, file))});background-position:${c.focus || "center"}"></div>${hd(1, total)}
+      <div class="pcredit">${esc(credit || "")}</div>
+      ${big ? `<div class="badge ${c.tone === "warn" ? "r" : ""}">${esc(big)}</div>` : ""}
+      <div class="m">${post.share_to ? `<div class="chip">${esc(post.share_to)}에게 공유해 주세요</div>` : c.kicker ? `<div class="k">${esc(c.kicker)}</div>` : ""}
+      <h1>${rich(c.title)}</h1>${c.sub ? `<div class="sub">${rich(c.sub)}</div>` : ""}</div>
+      <div class="src">${esc(post.date_label || "")} · 넘겨서 확인 →</div></div>`;
+  }
   let block = "";
   if (file) block = `<div class="photo" style="flex:1;min-height:300px;margin-top:${"calc(var(--k,1)*60px)"};background-image:url(${fileUrl(path.join(dir, file))})"></div><div class="credit">${esc(credit || "")}</div>`;
   else if (big) block = `<div class="card blk" style="margin-top:calc(var(--k,1)*70px)"><div class="cap">${esc(c.big_label || c.kicker || "")}</div><div class="big" style="margin-top:18px">${esc(big)}</div></div>`;
@@ -171,13 +196,15 @@ function block(it) {
   return `<div class="blk">${lines(it.points)}</div>`;
 }
 
-function content(post, it, i, total) {
-  return `<div class="s">${hd(i + 2, total)}<div class="m">
+function content(post, it, i, total, dir) {
+  const art = it.art && fs.existsSync(path.join(dir, it.art)) ? it.art : null;
+  const ph = it.photo && fs.existsSync(path.join(dir, it.photo)) ? it.photo : null;
+  return `<div class="s ${art ? "has-art" : ""}">${hd(i + 2, total)}${art ? `<div class="art" style="background-image:url(${fileUrl(path.join(dir, art))})"></div>` : ""}<div class="m">
     <div class="k ${it.tone === "warn" ? "r" : ""}">${esc(it.tag || "")}</div>
-    <h2>${rich(it.headline)}</h2>${block(it)}
+    <h2>${rich(it.headline)}</h2>${ph ? `<div class="iphoto" style="background-image:url(${fileUrl(path.join(dir, ph))})"></div>` : ""}${block(it)}
     ${it.timeline ? `<div class="tl">${it.timeline.map((x) => `<div class="x"><b>${esc(x.t)}</b>${esc(x.d)}</div>`).join("")}</div>` : ""}
     ${it.why ? `<div class="tip">${it.why_label ? `<span class="tl2">${esc(it.why_label)}</span>` : ""}${rich(it.why)}</div>` : ""}</div>
-    <div class="src">${it.source ? "출처 · " + esc(it.source) : ""}</div></div>`;
+    <div class="src">${[it.source ? "출처 · " + esc(it.source) : "", esc(it.art_credit || it.photo_credit || "")].filter(Boolean).join(" &nbsp;/&nbsp; ")}</div></div>`;
 }
 
 function splitTake(t) {
@@ -243,7 +270,7 @@ async function main() {
   const dir = path.resolve(process.argv[2] || "");
   const post = JSON.parse(fs.readFileSync(path.join(dir, "post.json"), "utf8"));
   const total = post.items.length + 2;
-  const slides = [cover(post, dir, total), ...post.items.map((it, i) => content(post, it, i, total)), outro(post, total)];
+  const slides = [cover(post, dir, total), ...post.items.map((it, i) => content(post, it, i, total, dir)), outro(post, total)];
   if (slides.length > 10) throw new Error("Instagram carousels allow at most 10 slides");
   const tmp = path.join(os.tmpdir(), `haru-${process.pid}.html`);
 
@@ -293,11 +320,12 @@ async function motionReel(post, dir, tmp) {
     .stage{position:relative;width:${W}px;height:${SH}px;overflow:hidden;background:#fff}
     .sc{position:absolute;inset:0;opacity:0}
     .prog{position:absolute;left:0;top:0;height:10px;width:100%;background:${C.blue};transform-origin:left;z-index:10}
-    .s1 .pw{position:absolute;left:96px;right:96px;top:250px;height:640px;border-radius:44px;overflow:hidden}
+    .s1 .pw{position:absolute;left:0;right:0;top:0;height:1080px;overflow:hidden}
+    .s1 .pw:after{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(rgba(0,0,0,.45),transparent)}
     .s1 .pw .ph{position:absolute;inset:0;background-size:cover;background-position:center}
-    .s1 .bc{position:absolute;left:96px;right:96px;top:${pf ? 950 : 560}px;background:${C.grey};border-radius:44px;padding:44px 52px}
-    .s1 .bc .big{font-size:210px}
-    .s1 .hook{position:absolute;left:96px;right:96px;top:${pf ? 1300 : 960}px;font-size:84px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
+    .s1 .bc{position:absolute;left:96px;right:96px;top:${pf ? 960 : 560}px;background:${pf ? C.blue : C.grey};border-radius:44px;padding:36px 52px;${pf ? "box-shadow:0 24px 50px rgba(47,107,255,.35)" : ""}}
+    .s1 .bc .big{font-size:200px;${pf ? "color:#fff" : ""}}
+    .s1 .hook{position:absolute;left:96px;right:96px;top:${pf ? 1270 : 960}px;font-size:84px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
     .s2 .k,.s3 .k{position:absolute;left:96px;top:300px;font-size:44px}
     .s2 .list{position:absolute;left:96px;right:96px;top:400px}
     .s2 .step{padding:56px 0;opacity:0}
@@ -305,6 +333,7 @@ async function motionReel(post, dir, tmp) {
     .s2 .step .t{font-size:66px;line-height:1.3;padding-top:4px}
     .s3 .money{position:absolute;left:96px;right:96px;top:380px;font-size:100px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
     .s3 .tip{position:absolute;left:96px;right:96px;top:900px;margin:0;font-size:52px;padding:44px 48px;border-radius:40px}
+    .wh .logo,.wh .pg,.wh .logo small{color:#fff}.wh .logo i{background:#fff}.wh .logo i:after{background:${C.blue}}
     .s3 .btn{position:absolute;left:96px;right:96px;bottom:260px;height:140px;font-size:46px;border-radius:36px}
     .a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
     @keyframes zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
@@ -314,8 +343,8 @@ async function motionReel(post, dir, tmp) {
     ${vis}
   </style><div class="stage">
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
-    <div class="sc s1 a" style="animation:vis1 ${T}s linear both">${head}
-      ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zoom 3.4s linear both"></div></div>` : ""}
+    <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
+      ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zoom 3.4s linear both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}
       <div class="bc a" style="animation:pop .55s .1s both"><div class="big">${esc(r.big)}</div></div>
       <div class="hook a" style="animation:up .5s .55s both">${rich(r.hook)}</div></div>
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}

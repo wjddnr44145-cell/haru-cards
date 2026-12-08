@@ -1,17 +1,15 @@
 #!/usr/bin/env node
-// Render a post folder (posts/<id>/post.json) into Instagram assets — design v3 ("playbook").
+// Render a post folder (posts/<id>/post.json) into Instagram assets — design A ("클린 핀테크").
 // usage: node scripts/render.cjs posts/<id>
 //
 // Output: cardNN.jpg (1080x1350 carousel), story.jpg (1080x1920), reel.mp4 (10 s, 9:16),
 // reel_cover.jpg, slides.json.  Older renderers: scripts/render_v2.cjs (editorial), scripts/render_v1.cjs.
 //
-// Design rules (v3, 12/8 — from the reference carousel the user sent):
-//  * one fixed brand system: near-black background + faint grid + one hot-pink accent, white bold type
-//  * every card: short pink bar → pink label (like "Rule #1") → white headline → short lines
-//  * one message per card, short lines instead of paragraphs, key words in pink
-//  * a white "tip box" at the bottom for the takeaway (why), and a summary + action outro
-//  * inline marks:  **pink bold**   __white bold__   *pink italic*   \n line break
-//  * a point that starts with "!" is a big white punch line, "~" a small grey aside
+// Design A (chosen by the user 12/8): one fixed, app-like brand system —
+//  * white background, ink #191F28, one blue #2F6BFF, warning red #F04452, grey boxes #F2F4F6, big radii
+//  * every card: blue tag → bold headline → one block (number card / rows / groups / steps / lines) → blue tip box
+//  * inline marks:  **blue bold**   __bold__   *red bold* (for "하지만"-type turns)   \n line break
+//  * a point that starts with "!" is a big bold punch line, "~" a small grey aside
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -22,20 +20,16 @@ const NM = path.join(ROOT, "node_modules");
 const W = 1080, H = 1350, SH = 1920;
 const HANDLE = "@news___pick";
 const TAKE_LABEL = "한 줄 정리";
-
-const C = {
-  bg: "#0C0C10", ink: "#FFFFFF", body: "#C9CAD3", mute: "#7C7D88", accent: "#FF2E8A",
-  line: "rgba(255,255,255,.12)", grid: "rgba(255,255,255,.035)", box: "#F4F4F6", boxInk: "#16161B",
-};
+const C = { bg: "#FFFFFF", ink: "#191F28", sub: "#4E5968", mute: "#8B95A1", blue: "#2F6BFF", red: "#F04452", grey: "#F2F4F6", line: "#E5E8EB", tip: "#E8F3FF", tipInk: "#1B64DA", redBg: "#FFF0F1", green: "#00B386" };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rich = (s) => esc(s)
   .replace(/\*\*(.+?)\*\*/g, '<b class="hl">$1</b>')
   .replace(/__(.+?)__/g, '<b class="st">$1</b>')
-  .replace(/\*(.+?)\*/g, '<i class="it">$1</i>')
+  .replace(/\*(.+?)\*/g, '<b class="rd">$1</b>')
   .replace(/\n/g, "<br>");
+const plain = (s) => String(s ?? "").replace(/\*\*|__|\*/g, "");
 const fileUrl = (p) => "file://" + p.split(path.sep).map(encodeURIComponent).join("/");
-const pad = (n) => String(n).padStart(2, "0");
 
 function fontCss() {
   const pre = path.join(NM, "pretendard/dist/web/static/woff2");
@@ -45,105 +39,103 @@ function fontCss() {
   }).join("\n");
 }
 
-const ICON = {
-  save: `<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
-  share: `<svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 2.8M21 3l-7.5 18-3.5-7.7M21 3 10 13.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
-  follow: `<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
-};
-
 function css() {
   const k = (n) => `calc(var(--k,1)*${n}px)`;
   return `
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:P,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;background:${C.bg};color:${C.ink}}
-.slide,.stage{position:relative;overflow:hidden;background:${C.bg};color:${C.ink}}
-.slide{width:${W}px;height:${H}px}
-.grid{position:absolute;inset:0;background-image:linear-gradient(${C.grid} 1px,transparent 1px),linear-gradient(90deg,${C.grid} 1px,transparent 1px);background-size:54px 54px;z-index:0}
-.glow{position:absolute;right:-260px;bottom:-300px;width:900px;height:900px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,46,138,.30),rgba(255,46,138,.08) 60%,transparent);z-index:0}
-.hl{color:${C.accent};font-weight:800}
-.st{color:${C.ink};font-weight:800}
-.it{color:${C.accent};font-style:italic;font-weight:800;display:inline-block;transform:skewX(-6deg) rotate(-1.5deg);padding:0 .08em}
-.top{position:absolute;left:84px;right:84px;top:58px;display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:700;letter-spacing:.08em;color:${C.mute};z-index:3}
-.top .brand b{color:${C.ink};letter-spacing:.02em}
-.top .brand i{font-style:normal;color:${C.accent};margin:0 10px}
-.foot{position:absolute;left:84px;right:84px;bottom:52px;display:flex;justify-content:space-between;gap:30px;font-size:19px;font-weight:600;letter-spacing:.12em;color:${C.mute};z-index:3}
-.foot .src{letter-spacing:.02em;text-align:right}
-.main{position:absolute;left:84px;right:84px;top:150px;bottom:120px;display:flex;flex-direction:column;z-index:2}
-.bar{width:96px;height:8px;background:${C.accent};flex:none}
-.label{margin-top:${k(40)};font-size:${k(50)};font-weight:800;color:${C.accent};letter-spacing:-.02em;line-height:1.2}
-h1,h2{font-weight:800;letter-spacing:-.035em}
-h2{margin-top:${k(12)};font-size:${k(72)};line-height:1.22}
-.lines{margin-top:${k(60)};display:flex;flex-direction:column;gap:${k(44)}}
-.lines p{font-size:${k(44)};line-height:1.5;font-weight:500;color:${C.body}}
-.lines p.punch{font-size:${k(58)};line-height:1.42;font-weight:800;color:${C.ink}}
-.lines p.aside{font-size:${k(32)};color:${C.mute}}
-ul.sq{margin-top:${k(60)};list-style:none;display:flex;flex-direction:column;gap:${k(40)}}
-ul.sq li{position:relative;padding-left:50px;font-size:${k(48)};line-height:1.45;font-weight:600;color:${C.body}}
-ul.sq li:before{content:"";position:absolute;left:4px;top:${k(26)};width:14px;height:14px;background:${C.accent}}
-.tip{margin-top:auto;background:${C.box};color:${C.boxInk};border-radius:22px;padding:${k(40)} 48px;text-align:center;font-size:${k(36)};line-height:1.5;font-weight:500}
-.tip .tl{display:block;font-size:${k(22)};font-weight:800;letter-spacing:.14em;color:${C.accent};margin-bottom:${k(10)}}
-.tip .hl,.tip .st{color:${C.boxInk};font-weight:800;box-shadow:inset 0 -.32em 0 rgba(255,46,138,.28)}
-.tip .it{color:${C.accent}}
-/* stat */
-.statbox{margin-top:${k(46)};display:flex;align-items:baseline;gap:16px;white-space:nowrap}
-.statbox .v{font-size:${k(230)};line-height:.95;font-weight:900;letter-spacing:-.05em;color:${C.accent}}
-.statbox .u{font-size:${k(70)};font-weight:800}
-.statcap{margin-top:${k(20)};font-size:${k(36)};font-weight:600;color:${C.body}}
-/* table */
-table{margin-top:${k(46)};width:100%;border-collapse:collapse;font-size:var(--tf,38px)}
-th{text-align:left;font-size:21px;font-weight:700;letter-spacing:.14em;color:${C.mute};padding:0 14px 18px;border-bottom:2px solid ${C.ink}}
-td{padding:var(--tp,26px) 14px;border-bottom:1px solid ${C.line};font-weight:600;color:${C.body};vertical-align:middle}
-td:first-child{color:${C.ink};font-weight:700}
-td:not(:first-child),th:not(:first-child){text-align:right}
-tr.on td{background:rgba(255,46,138,.09)}
-tr.on td:first-child{box-shadow:inset 6px 0 0 ${C.accent}}
-.tnote{margin-top:20px;font-size:24px;line-height:1.45;color:${C.mute}}
-/* cover */
-.cv .ph{position:absolute;left:0;right:0;top:0;height:860px;background-size:cover;background-position:center;filter:saturate(.85) brightness(.82) contrast(1.05);z-index:1}
-.cv .ph:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,12,16,.55) 0%,rgba(12,12,16,0) 22%,rgba(12,12,16,0) 50%,${C.bg} 100%)}
-.cv .credit{position:absolute;right:84px;top:800px;font-size:17px;color:rgba(255,255,255,.55);z-index:3}
-.cv .main{justify-content:flex-end;bottom:130px}
-.cv .kick{display:flex;align-items:center;gap:20px;font-size:${k(32)};font-weight:800;color:${C.accent}}
-.cv .kick:before{content:"";width:70px;height:7px;background:${C.accent}}
-.cv .mega{margin-top:${k(20)};font-size:${k(300)};line-height:.92;font-weight:900;letter-spacing:-.055em;color:${C.accent};white-space:nowrap;margin-left:-6px}
-.cv h1{margin-top:${k(26)};font-size:${k(104)};line-height:1.13}
-.cv .sub{margin-top:${k(30)};font-size:${k(36)};line-height:1.5;font-weight:500;color:${C.body}}
-.cv .go{margin-top:${k(40)};font-size:28px;font-weight:800;color:${C.accent};letter-spacing:.02em}
-.share{align-self:flex-start;display:inline-flex;align-items:center;gap:12px;border:2.5px solid ${C.accent};color:${C.ink};border-radius:999px;padding:12px 26px 12px 20px;font-size:26px;font-weight:800;margin-bottom:${k(34)}}
-.share svg{width:30px;height:30px;color:${C.accent}}
-/* outro */
-.o .take{margin-top:${k(30)};font-size:${k(72)};line-height:1.34;font-weight:800;letter-spacing:-.035em}
-.o .tip{margin-top:auto}
-.acts{margin-top:${k(34)};display:flex;gap:18px}
-.acts span{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid rgba(255,255,255,.4);border-radius:999px;padding:20px 0;font-size:28px;font-weight:800}
-.acts span.on{border-color:${C.accent};background:${C.accent}}
-.acts svg{width:30px;height:30px}
+body{font-family:P,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;background:${C.bg};color:${C.ink};letter-spacing:-.02em}
+.s{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${C.bg};color:${C.ink}}
+.hl{color:${C.blue};font-weight:800}
+.st{font-weight:800}
+.rd{color:${C.red};font-weight:800}
+.hd{position:absolute;left:96px;right:96px;top:84px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.logo{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:800;letter-spacing:-.03em}
+.logo i{width:34px;height:34px;border-radius:10px;background:${C.blue};display:block;position:relative}
+.logo i:after{content:"";position:absolute;left:9px;top:9px;width:16px;height:16px;border-radius:50%;background:#fff}
+.logo small{font-size:24px;font-weight:600;color:${C.mute};margin-left:4px}
+.pg{font-size:26px;font-weight:600;color:${C.mute}}
+.m{position:absolute;left:96px;right:96px;top:200px;bottom:150px;display:flex;flex-direction:column}
+.src{position:absolute;left:96px;right:96px;bottom:76px;font-size:24px;color:${C.mute};font-weight:500}
+.k{font-size:${k(32)};font-weight:700;color:${C.blue}}
+.k.r{color:${C.red}}
+h1{margin-top:${k(22)};font-size:${k(84)};line-height:1.2;font-weight:800;letter-spacing:-.045em}
+h2{margin-top:${k(20)};font-size:${k(68)};line-height:1.24;font-weight:800;letter-spacing:-.045em}
+.sub{margin-top:${k(28)};font-size:${k(34)};line-height:1.55;color:${C.sub};font-weight:500}
+.card{background:${C.grey};border-radius:40px;padding:${k(44)} 52px}
+.blk{margin-top:${k(52)}}
+.big{font-size:${k(150)};font-weight:800;letter-spacing:-.05em;color:${C.blue};line-height:1;white-space:nowrap}
+.big small{font-size:${k(60)};margin-left:8px;color:${C.ink}}
+.cap{font-size:${k(30)};font-weight:700;color:${C.sub}}
+.chip{align-self:flex-start;display:inline-flex;align-items:center;gap:12px;background:${C.redBg};color:${C.red};font-size:30px;font-weight:700;padding:18px 30px;border-radius:999px;margin-bottom:${k(22)}}
+.chip:before{content:"";width:14px;height:14px;border-radius:50%;background:${C.red}}
+.photo{border-radius:40px;overflow:hidden;background:${C.grey} center/cover}
+.credit{margin-top:10px;font-size:20px;color:${C.mute}}
+/* rows / table */
+table{width:100%;border-collapse:collapse;font-size:var(--tf,38px)}
+th{text-align:left;font-size:24px;font-weight:700;color:${C.mute};padding:0 0 14px}
+td{padding:var(--tp,28px) 0;font-weight:600;vertical-align:middle}
+tbody tr+tr td{border-top:2px solid ${C.line}}
+td:first-child{padding-right:20px}
+td:not(:first-child),th:not(:first-child){text-align:right;font-weight:800;padding-left:20px}
+tr.on td:not(:first-child){color:${C.blue}}
+tr.on td:first-child{font-weight:800}
+.tnote{margin-top:${k(18)};font-size:24px;line-height:1.45;color:${C.mute}}
+/* groups */
+.grp{border-radius:36px;padding:${k(36)} 44px}
+.grp+.grp{margin-top:${k(24)}}
+.grp h3{display:flex;align-items:center;gap:14px;font-size:${k(30)};font-weight:800;margin-bottom:${k(14)}}
+.grp h3 i{width:18px;height:18px;border-radius:50%;display:block}
+.grp p{font-size:${k(38)};font-weight:700;line-height:1.7;letter-spacing:-.03em}
+.grp.bad{background:${C.redBg}}.grp.bad h3{color:${C.red}}.grp.bad h3 i{background:${C.red}}
+.grp.good{background:${C.grey}}.grp.good h3{color:${C.sub}}.grp.good h3 i{background:${C.green}}.grp.good p{color:${C.sub}}
+.grp.info{background:${C.tip}}.grp.info h3{color:${C.tipInk}}.grp.info h3 i{background:${C.blue}}
+/* steps */
+.step{display:flex;gap:30px;align-items:flex-start;padding:${k(32)} 0}
+.step+.step{border-top:2px solid ${C.grey}}
+.step .n{flex:none;width:60px;height:60px;border-radius:50%;background:${C.blue};color:#fff;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.step .t{font-size:${k(40)};font-weight:800;letter-spacing:-.03em;line-height:1.3;padding-top:6px}
+.step .d{margin-top:10px;font-size:${k(30)};color:#6B7684;font-weight:500;line-height:1.45}
+/* timeline */
+.tl{margin-top:${k(44)};display:flex;position:relative}
+.tl .x{flex:1;position:relative;padding-top:46px;font-size:${k(28)};font-weight:600;color:${C.sub};line-height:1.4}
+.tl .x b{display:block;color:${C.ink};font-size:${k(32)};font-weight:800}
+.tl .x:before{content:"";position:absolute;left:0;top:8px;width:22px;height:22px;border-radius:50%;background:${C.blue}}
+.tl .x:after{content:"";position:absolute;left:30px;right:16px;top:18px;height:3px;background:#D1D6DB}
+.tl .x:last-child:after{display:none}
+/* lines */
+.lines{display:flex;flex-direction:column;gap:${k(34)}}
+.lines p{font-size:${k(40)};line-height:1.5;font-weight:600;color:${C.sub}}
+.lines p.punch{font-size:${k(50)};line-height:1.4;font-weight:800;color:${C.ink}}
+.lines p.aside{font-size:${k(30)};font-weight:500;color:${C.mute}}
+.tip{margin-top:${k(36)};background:${C.tip};border-radius:30px;padding:${k(32)} 40px;font-size:${k(32)};font-weight:700;line-height:1.5;color:${C.tipInk}}
+.tip .tl2{display:block;font-size:${k(24)};font-weight:800;margin-bottom:6px;opacity:.75}
+.tip .hl,.tip .st{color:${C.tipInk};font-weight:900}
+.btn{display:flex;align-items:center;justify-content:center;height:112px;border-radius:28px;font-size:36px;font-weight:800}
+.btn.p{background:${C.blue};color:#fff}.btn.g{background:${C.grey};color:${C.sub}}
+.btn+.btn{margin-top:18px}
 `;
 }
 
-function chrome(total, i, src) {
-  return `<div class="grid"></div><div class="glow"></div>
-    <div class="top"><span class="brand"><b>하루카드</b><i>|</i>내 돈 뉴스</span><span>${pad(i)} / ${pad(total)}</span></div>
-    <div class="foot"><span>HARU CARD · ${HANDLE}</span><span class="src">${src ? "출처 · " + esc(src) : ""}</span></div>`;
-}
+const hd = (i, total, tag) => `<div class="hd"><div class="logo"><i></i>하루카드${tag ? `<small>${esc(tag)}</small>` : ""}</div><div class="pg">${i} / ${total}</div></div>`;
 
-function shareBadge(post) {
-  return post.share_to ? `<div class="share">${ICON.share}${esc(post.share_to)}에게 보내 주세요</div>` : "";
+function photoFile(dir, ...names) {
+  return names.find((f) => f && f.endsWith(".jpg") && fs.existsSync(path.join(dir, f)));
 }
 
 function cover(post, dir, total) {
   const c = post.cover;
-  const file = [c.photo, c.bg].find((f) => f && f.endsWith(".jpg") && fs.existsSync(path.join(dir, f)));
+  const file = photoFile(dir, c.photo, c.bg);
   const credit = c.photo && file === c.photo ? c.photo_credit : c.bg_credit;
   const big = c.big || (post.reel && post.reel.big);
-  return `<div class="slide cv">${chrome(total, 1, "")}
-    ${file ? `<div class="ph" style="background-image:url(${fileUrl(path.join(dir, file))})"></div><div class="credit">${esc(credit || "")}</div>` : ""}
-    <div class="main">${shareBadge(post)}
-      <div class="kick">${esc(c.kicker || "오늘의 내 돈 뉴스")}</div>
-      ${!file && big ? `<div class="mega">${esc(big)}</div>` : ""}
-      <h1 class="fit">${rich(c.title)}</h1>
-      ${c.sub ? `<div class="sub">${rich(c.sub)}</div>` : ""}
-      <div class="go">넘겨서 확인 →</div></div></div>`;
+  let block = "";
+  if (file) block = `<div class="photo" style="flex:1;min-height:300px;margin-top:${"calc(var(--k,1)*60px)"};background-image:url(${fileUrl(path.join(dir, file))})"></div><div class="credit">${esc(credit || "")}</div>`;
+  else if (big) block = `<div class="card blk" style="margin-top:calc(var(--k,1)*70px)"><div class="cap">${esc(c.big_label || c.kicker || "")}</div><div class="big" style="margin-top:18px">${esc(big)}</div></div>`;
+  return `<div class="s">${hd(1, total)}<div class="m">
+    ${post.share_to ? `<div class="chip">${esc(post.share_to)}에게 공유해 주세요</div>` : ""}
+    ${!post.share_to && c.kicker ? `<div class="k">${esc(c.kicker)}</div>` : ""}
+    <h1>${rich(c.title)}</h1>
+    ${c.sub ? `<div class="sub">${rich(c.sub)}</div>` : ""}${block}</div>
+    <div class="src">${esc(post.date_label || "")} · 내 돈 뉴스 · 넘겨서 확인 →</div></div>`;
 }
 
 function lines(points) {
@@ -153,45 +145,58 @@ function lines(points) {
   }).join("")}</div>`;
 }
 
-function tip(it) {
-  return it.why ? `<div class="tip"><span class="tl">${esc(it.why_label || "포인트")}</span>${rich(it.why)}</div>` : "";
+function block(it) {
+  if (it.table) {
+    const t = it.table, n = t.rows.length;
+    const vars = n <= 3 ? "--tf:40px;--tp:32px" : n <= 5 ? "--tf:36px;--tp:24px" : n <= 7 ? "--tf:32px;--tp:17px" : "--tf:29px;--tp:12px";
+    return `<div class="card blk" style="padding-top:calc(var(--k,1)*36px);padding-bottom:calc(var(--k,1)*20px)"><table style="${vars}">
+      ${t.cols ? `<thead><tr>${t.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>` : ""}
+      <tbody>${t.rows.map((r, k) => `<tr class="${(t.highlight || []).includes(k) ? "on" : ""}">${r.map((c) => `<td>${rich(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      ${t.note ? `<div class="tnote">${rich(t.note)}</div>` : ""}`;
+  }
+  if (it.groups) {
+    return `<div class="blk">${it.groups.map((g) => `<div class="grp ${g.tone || "info"}"><h3><i></i>${esc(g.label)}</h3><p>${rich(g.text)}</p></div>`).join("")}</div>`;
+  }
+  if (it.stat) {
+    const s = it.stat;
+    return `<div class="card blk">${s.label ? `<div class="cap">${rich(s.label)}</div>` : ""}<div class="big" style="margin-top:18px">${esc(s.value)}${s.unit ? `<small>${esc(s.unit)}</small>` : ""}</div></div>
+      ${it.points ? `<div class="blk" style="margin-top:calc(var(--k,1)*40px)">${lines(it.points)}</div>` : ""}`;
+  }
+  if (it.layout === "list") {
+    return `<div class="blk" style="margin-top:calc(var(--k,1)*30px)">${(it.points || []).map((x, k) => {
+      const [t, ...d] = x.split("\n");
+      return `<div class="step"><div class="n">${k + 1}</div><div><div class="t">${rich(t)}</div>${d.length ? `<div class="d">${rich(d.join(" "))}</div>` : ""}</div></div>`;
+    }).join("")}</div>`;
+  }
+  return `<div class="blk">${lines(it.points)}</div>`;
 }
 
 function content(post, it, i, total) {
-  const lay = it.table ? "table" : it.stat ? "stat" : it.layout === "list" ? "list" : "lines";
-  let body = "";
-  if (lay === "table") {
-    const t = it.table, n = t.rows.length;
-    const vars = n <= 4 ? "--tf:42px;--tp:32px" : n <= 6 ? "--tf:36px;--tp:22px" : "--tf:31px;--tp:15px";
-    body = `<table style="${vars}"><thead><tr>${t.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
-      <tbody>${t.rows.map((r, k) => `<tr class="${(t.highlight || []).includes(k) ? "on" : ""}">${r.map((c) => `<td>${rich(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-      ${t.note ? `<div class="tnote">${rich(t.note)}</div>` : ""}`;
-  } else if (lay === "stat") {
-    const s = it.stat;
-    body = `<div class="statbox"><span class="v">${esc(s.value)}</span>${s.unit ? `<span class="u">${esc(s.unit)}</span>` : ""}</div>
-      ${s.label ? `<div class="statcap">${rich(s.label)}</div>` : ""}${lines(it.points)}`;
-  } else if (lay === "list") {
-    body = `<ul class="sq">${(it.points || []).map((x) => `<li>${rich(x)}</li>`).join("")}</ul>`;
-  } else body = lines(it.points);
-  return `<div class="slide">${chrome(total, i + 2, it.source)}<div class="main">
-    <div class="bar"></div><div class="label">${esc(it.tag || "")}</div>
-    <h2>${rich(it.headline)}</h2>${body}${tip(it)}</div></div>`;
+  return `<div class="s">${hd(i + 2, total)}<div class="m">
+    <div class="k ${it.tone === "warn" ? "r" : ""}">${esc(it.tag || "")}</div>
+    <h2>${rich(it.headline)}</h2>${block(it)}
+    ${it.timeline ? `<div class="tl">${it.timeline.map((x) => `<div class="x"><b>${esc(x.t)}</b>${esc(x.d)}</div>`).join("")}</div>` : ""}
+    ${it.why ? `<div class="tip">${it.why_label ? `<span class="tl2">${esc(it.why_label)}</span>` : ""}${rich(it.why)}</div>` : ""}</div>
+    <div class="src">${it.source ? "출처 · " + esc(it.source) : ""}</div></div>`;
+}
+
+function splitTake(t) {
+  const s = String(t || "");
+  const m = s.match(/^(.+?[.!?])\s+(.+)$/s);
+  return m ? [m[1], m[2]] : [s, ""];
 }
 
 function outro(post, total) {
-  const o = post.outro || {};
+  const [head, rest] = splitTake(post.take || (post.outro || {}).title);
   const hasTable = post.items.some((x) => x.table);
-  const cta = post.share_to
-    ? `<b class="st">${esc(post.share_to)} 단톡방</b>에 지금 보내 주세요.<br>필요할 때 꺼내 보게 <b class="st">저장</b>도 해 두시고요.`
-    : hasTable ? `<b class="st">저장</b>해 두면 필요할 때<br>내 경우를 바로 찾을 수 있어요.`
-      : rich(o.sub || "매일 아침·저녁, 내 지갑에 닿는 뉴스만\n**10초 만에** 정리해 드려요.");
-  const on = post.share_to ? "share" : hasTable ? "save" : "follow";
-  const act = (k, t) => `<span class="${on === k ? "on" : ""}">${ICON[k]}${t}</span>`;
-  return `<div class="slide o">${chrome(total, total, "")}<div class="main">
-    <div class="bar"></div><div class="label">${TAKE_LABEL}</div>
-    <div class="take">${rich(post.take || o.title || "")}</div>
-    <div class="tip">${cta}</div>
-    <div class="acts">${act("save", "저장")}${act("share", "공유")}${act("follow", "팔로우")}</div></div></div>`;
+  const primary = post.share_to ? `${esc(post.share_to)} 단톡방에 공유하기` : hasTable ? "저장하고 내 경우 다시 보기" : `팔로우하고 매일 받아보기`;
+  const second = post.share_to || hasTable ? `팔로우하고 매일 받아보기 ${HANDLE}` : `저장해 두고 다시 보기`;
+  return `<div class="s">${hd(total, total)}<div class="m">
+    <div class="k">${TAKE_LABEL}</div>
+    <h2 style="font-size:calc(var(--k,1)*64px)">${rich(head)}</h2>
+    ${rest ? `<div class="sub">${rich(rest)}</div>` : ""}
+    <div style="margin-top:auto"><div class="btn p">${primary}</div><div class="btn g">${second}</div></div></div>
+    <div class="src">${HANDLE} · 매일 아침 7시 · 저녁 9시</div></div>`;
 }
 
 async function show(page, html, tmp) {
@@ -201,20 +206,16 @@ async function show(page, html, tmp) {
   await page.waitForTimeout(120);
 }
 
-// shrink --k until .main fits; giant one-line numbers shrink to the width first
+// shrink --k until .m fits; one-line big numbers shrink to the width first
 async function fit(page) {
   await page.evaluate(() => {
-    const s = document.querySelector(".slide");
-    const m = s.querySelector(".main");
-    for (const el of s.querySelectorAll(".mega,.statbox")) {
-      const t = el.classList.contains("statbox") ? el.querySelector(".v") : el;
-      let f = parseFloat(getComputedStyle(t).fontSize);
-      const right = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; };
-      while (right() > m.getBoundingClientRect().right - 4 && f > 90) { f -= 6; t.style.fontSize = f + "px"; }
+    const s = document.querySelector(".s"), m = s.querySelector(".m");
+    for (const el of s.querySelectorAll(".big")) {
+      let f = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 2 && f > 70) { f -= 6; el.style.fontSize = f + "px"; }
     }
-    const over = () => m.scrollHeight > m.clientHeight + 1
-      || m.firstElementChild.getBoundingClientRect().top < m.getBoundingClientRect().top - 1
-      || [...m.children].some((c) => c.getBoundingClientRect().bottom > m.getBoundingClientRect().bottom + 1);
+    const mb = () => m.getBoundingClientRect().bottom;
+    const over = () => m.scrollHeight > m.clientHeight + 1 || [...m.querySelectorAll("*")].some((c) => c.getBoundingClientRect().bottom > mb() + 1);
     let k = 1;
     while (over() && k > 0.6) { k -= 0.03; s.style.setProperty("--k", k); }
   });
@@ -252,19 +253,19 @@ async function main() {
   for (let i = 0; i < slides.length; i++) {
     await show(page, doc(slides[i]), tmp);
     await fit(page);
-    const name = `card${pad(i + 1)}.jpg`;
+    const name = `card${String(i + 1).padStart(2, "0")}.jpg`;
     await page.screenshot({ path: path.join(dir, name), type: "jpeg", quality: 92 });
     files.push(name);
   }
 
-  // story: the cover, slightly tilted, on the brand background
+  // story: the cover as a floating card on light grey
   await page.setViewportSize({ width: W, height: SH });
-  await show(page, doc(`<div class="stage" style="width:${W}px;height:${SH}px"><div class="grid"></div><div class="glow"></div>
-    <div style="position:absolute;left:84px;top:150px" class="bar"></div>
-    <div style="position:absolute;left:84px;top:200px;font-size:40px;font-weight:800;color:${C.accent}">${post.format === "reel" ? "10초 요약" : "새 카드뉴스"}</div>
-    <div style="position:absolute;left:84px;right:84px;top:262px;font-size:72px;line-height:1.2;font-weight:800;letter-spacing:-.035em">${post.share_to ? `${esc(post.share_to)}에게 꼭<br>보내야 할 소식` : "오늘 내 돈에<br>닿는 뉴스"}</div>
-    <div style="position:absolute;left:150px;top:520px;width:780px;height:975px;transform:rotate(-2deg);border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.08);background:url(${fileUrl(path.join(dir, files[0]))}) center/cover"></div>
-    <div style="position:absolute;left:84px;right:84px;bottom:150px;font-size:38px;font-weight:800;line-height:1.5">프로필에서 ${post.format === "reel" ? "영상으로" : "전체 카드로"} 보기 <span class="hl">→</span><br><span style="font-size:28px;font-weight:600;color:${C.mute}">${HANDLE}</span></div>
+  await show(page, doc(`<div style="position:relative;width:${W}px;height:${SH}px;background:${C.grey}">
+    <div class="hd" style="top:130px"><div class="logo"><i></i>하루카드</div><div class="pg">${esc(post.date_label || "")}</div></div>
+    <div class="k" style="position:absolute;left:96px;top:250px;font-size:36px">${post.format === "reel" ? "10초 요약" : "새 카드뉴스"}</div>
+    <h2 style="position:absolute;left:96px;right:96px;top:300px;font-size:72px">${post.share_to ? `${esc(post.share_to)}에게 꼭<br>알려야 할 소식` : "오늘 내 돈에<br>닿는 뉴스"}</h2>
+    <div style="position:absolute;left:150px;top:560px;width:780px;height:975px;border-radius:40px;box-shadow:0 24px 70px rgba(25,31,40,.16);background:url(${fileUrl(path.join(dir, files[0]))}) center/cover"></div>
+    <div class="btn p" style="position:absolute;left:96px;right:96px;bottom:150px">프로필에서 ${post.format === "reel" ? "영상으로" : "전체 카드로"} 보기</div>
   </div>`, SH), tmp);
   await page.screenshot({ path: path.join(dir, "story.jpg"), type: "jpeg", quality: 92 });
   await browser.close();
@@ -272,62 +273,59 @@ async function main() {
   await motionReel(post, dir, tmp);
   fs.rmSync(tmp, { force: true });
   fs.writeFileSync(path.join(dir, "slides.json"), JSON.stringify(files, null, 1));
-  console.log(`rendered ${files.length} slides + story + reel (design v3) → ${dir}`);
+  console.log(`rendered ${files.length} slides + story + reel (design A) → ${dir}`);
 }
 
-// 10-second motion reel in the same style.
-//   0.0–3.2 s  big pink number pops, hook (photo slowly zooms behind, if any)
-//   3.2–7.2 s  three lines arrive one by one
-//   7.2–10  s  "그래서 내 돈은?" + money + take_short + action box
+// 10-second motion reel in design A.
+//   0.0–3.2 s  (photo card) + big blue number pops + hook
+//   3.2–7.2 s  three numbered steps arrive one by one
+//   7.2–10  s  "그래서 내 돈은?" + money + take_short tip + action button
 async function motionReel(post, dir, tmp) {
   const r = post.reel || { big: post.cover.big || "", hook: post.cover.title, beats: (post.items[0] || {}).points || [], money: (post.items.at(-1) || {}).why || "" };
   const FPS = 30, T = 10;
   const it = post.items || [];
-  const photoFile = [post.cover.photo, post.cover.bg].find((f) => f && f.endsWith(".jpg") && fs.existsSync(path.join(dir, f)));
+  const pf = photoFile(dir, post.cover.photo, post.cover.bg);
   const vis = [[0, 0, 3.0, 3.3], [3.0, 3.3, 7.0, 7.3], [7.0, 7.3, T, T]].map(([a, b, c, d], i) =>
     `@keyframes vis${i + 1}{0%{opacity:${a ? 0 : 1}}${a ? `${(a / T) * 100}%{opacity:0}${(b / T) * 100}%{opacity:1}` : ""}${c < T ? `${(c / T) * 100}%{opacity:1}${(d / T) * 100}%{opacity:0}` : ""}100%{opacity:${c < T ? 0 : 1}}}`).join("\n");
-  const cta = post.share_to ? `<b class="st">${esc(post.share_to)} 단톡방</b>에 보내 주세요`
-    : it.some((x) => x.table) ? `<b class="st">저장</b>하고 내 경우 찾아보세요` : `팔로우하면 매일 <b class="st">10초</b>로 정리해 드려요`;
-  const head = `<div class="top" style="top:120px"><span class="brand"><b>하루카드</b><i>|</i>${esc(r.series || "10초 요약")}</span><span>${HANDLE}</span></div>`;
+  const cta = post.share_to ? `${esc(post.share_to)} 단톡방에 공유하기` : it.some((x) => x.table) ? `저장하고 내 경우 찾기` : `팔로우하고 매일 10초 요약`;
+  const head = `<div class="hd" style="top:120px"><div class="logo"><i></i>하루카드<small>${esc(r.series || "10초 요약")}</small></div><div class="pg">${HANDLE}</div></div>`;
   const body = `<style>
-    .stage{width:${W}px;height:${SH}px}
-    .sc{position:absolute;inset:0;opacity:0;z-index:2}
-    .prog{position:absolute;left:0;top:0;height:10px;width:100%;background:${C.accent};transform-origin:left;z-index:10}
-    .s1 .ph{position:absolute;left:0;right:0;top:0;height:1100px;background-size:cover;background-position:center;filter:saturate(.85) brightness(.75)}
-    .s1 .phw{position:absolute;left:0;right:0;top:0;height:1100px;overflow:hidden}
-    .s1 .phw:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,12,16,.6),rgba(12,12,16,0) 25%,rgba(12,12,16,0) 45%,${C.bg})}
-    .s1 .bar{position:absolute;left:84px;top:${photoFile ? 860 : 560}px}
-    .s1 .big{position:absolute;left:78px;right:60px;top:${photoFile ? 900 : 610}px;font-size:280px;line-height:1;font-weight:900;letter-spacing:-.055em;color:${C.accent};white-space:nowrap}
-    .s1 .hook{position:absolute;left:84px;right:84px;top:${photoFile ? 1210 : 930}px;font-size:84px;line-height:1.2;font-weight:800;letter-spacing:-.035em}
-    .s2 .bar,.s3 .bar{position:absolute;left:84px;top:300px}
-    .s2 .t,.s3 .t{position:absolute;left:84px;top:340px;font-size:54px;font-weight:800;color:${C.accent}}
-    .s2 ul{position:absolute;left:84px;right:84px;top:520px;list-style:none;display:flex;flex-direction:column;gap:110px}
-    .s2 li{position:relative;padding-left:64px;font-size:76px;line-height:1.3;font-weight:800;letter-spacing:-.03em;opacity:0}
-    .s2 li:before{content:"";position:absolute;left:4px;top:32px;width:20px;height:20px;background:${C.accent}}
-    .s3 .money{position:absolute;left:84px;right:84px;top:460px;font-size:110px;line-height:1.22;font-weight:800;letter-spacing:-.035em}
-    .s3 .take{position:absolute;left:84px;right:84px;top:1000px;font-size:68px;line-height:1.35}
-    .s3 .tip{position:absolute;left:84px;right:84px;bottom:300px;margin:0;font-size:44px;font-weight:600;padding:44px 40px}
+    .stage{position:relative;width:${W}px;height:${SH}px;overflow:hidden;background:#fff}
+    .sc{position:absolute;inset:0;opacity:0}
+    .prog{position:absolute;left:0;top:0;height:10px;width:100%;background:${C.blue};transform-origin:left;z-index:10}
+    .s1 .pw{position:absolute;left:96px;right:96px;top:250px;height:640px;border-radius:44px;overflow:hidden}
+    .s1 .pw .ph{position:absolute;inset:0;background-size:cover;background-position:center}
+    .s1 .bc{position:absolute;left:96px;right:96px;top:${pf ? 950 : 560}px;background:${C.grey};border-radius:44px;padding:44px 52px}
+    .s1 .bc .big{font-size:210px}
+    .s1 .hook{position:absolute;left:96px;right:96px;top:${pf ? 1300 : 960}px;font-size:84px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
+    .s2 .k,.s3 .k{position:absolute;left:96px;top:300px;font-size:44px}
+    .s2 .list{position:absolute;left:96px;right:96px;top:400px}
+    .s2 .step{padding:56px 0;opacity:0}
+    .s2 .step .n{width:84px;height:84px;font-size:42px}
+    .s2 .step .t{font-size:66px;line-height:1.3;padding-top:4px}
+    .s3 .money{position:absolute;left:96px;right:96px;top:380px;font-size:100px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
+    .s3 .tip{position:absolute;left:96px;right:96px;top:900px;margin:0;font-size:52px;padding:44px 48px;border-radius:40px}
+    .s3 .btn{position:absolute;left:96px;right:96px;bottom:260px;height:140px;font-size:46px;border-radius:36px}
     .a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
     @keyframes zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
-    @keyframes pop{0%{opacity:0;transform:translateY(40px) scale(1.25)}60%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:none}}
+    @keyframes pop{0%{opacity:0;transform:translateY(40px) scale(1.12)}60%{opacity:1;transform:scale(.98)}100%{opacity:1;transform:none}}
     @keyframes up{0%{opacity:0;transform:translateY(50px)}100%{opacity:1;transform:none}}
     @keyframes bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
     ${vis}
-  </style><div class="stage"><div class="grid"></div><div class="glow"></div>
+  </style><div class="stage">
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
-    <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
-      ${photoFile ? `<div class="phw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, photoFile))});animation:zoom 3.4s linear both"></div></div>` : ""}${head}
-      <div class="bar"></div>
-      <div class="big a" style="animation:pop .55s .1s both">${esc(r.big)}</div>
+    <div class="sc s1 a" style="animation:vis1 ${T}s linear both">${head}
+      ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zoom 3.4s linear both"></div></div>` : ""}
+      <div class="bc a" style="animation:pop .55s .1s both"><div class="big">${esc(r.big)}</div></div>
       <div class="hook a" style="animation:up .5s .55s both">${rich(r.hook)}</div></div>
-    <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}<div class="bar"></div>
-      <div class="t a" style="animation:up .4s 3.1s both">핵심만 세 줄</div>
-      <ul>${(r.beats || []).slice(0, 3).map((b, k) => `<li class="a" style="animation:up .45s ${(3.3 + k * 1.15).toFixed(2)}s both">${rich(b)}</li>`).join("")}</ul></div>
-    <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}<div class="bar"></div>
-      <div class="t a" style="animation:up .4s 7.1s both">그래서 내 돈은?</div>
+    <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
+      <div class="k a" style="animation:up .4s 3.1s both">핵심만 세 줄</div>
+      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${(3.3 + k * 1.15).toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>
+    <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}
+      <div class="k a" style="animation:up .4s 7.1s both">그래서 내 돈은?</div>
       <div class="money a" style="animation:up .5s 7.3s both">${rich(r.money)}</div>
-      ${post.take_short ? `<div class="take a" style="animation:up .45s 7.8s both"><i class="it">${esc(post.take_short.replace(/\*\*/g, ""))}</i></div>` : ""}
-      <div class="tip a" style="animation:up .45s 8.3s both">${cta}</div></div>
+      ${post.take_short ? `<div class="tip a" style="animation:up .45s 7.8s both">${esc(plain(post.take_short))}</div>` : ""}
+      <div class="btn p a" style="animation:up .45s 8.3s both">${cta}</div></div>
   </div>`;
   const browser = await chromium.launch({ args: ["--allow-file-access-from-files"] });
   const page = await browser.newPage({ viewport: { width: W, height: SH }, deviceScaleFactor: 1 });
@@ -335,7 +333,7 @@ async function motionReel(post, dir, tmp) {
   await page.evaluate(() => {
     for (const el of document.querySelectorAll(".s1 .big")) {
       let f = parseFloat(getComputedStyle(el).fontSize);
-      while (el.scrollWidth > el.clientWidth + 2 && f > 120) { f -= 8; el.style.fontSize = f + "px"; }
+      while (el.scrollWidth > el.clientWidth + 2 && f > 100) { f -= 8; el.style.fontSize = f + "px"; }
     }
     const shrink = (sel, limit, min) => {
       for (const el of document.querySelectorAll(sel)) {
@@ -343,12 +341,12 @@ async function motionReel(post, dir, tmp) {
         while (el.getBoundingClientRect().bottom > limit && f > min) { f -= 3; el.style.fontSize = f + "px"; }
       }
     };
-    shrink(".s1 .hook", 1740, 48);
-    const ul = document.querySelector(".s2 ul");
-    let f = 76;
-    while (ul && ul.getBoundingClientRect().bottom > 1720 && f > 40) { f -= 3; ul.querySelectorAll("li").forEach((l) => (l.style.fontSize = f + "px")); }
+    shrink(".s1 .hook", 1760, 48);
+    const list = document.querySelector(".s2 .list");
+    let f = 66;
+    while (list && list.getBoundingClientRect().bottom > 1740 && f > 40) { f -= 3; list.querySelectorAll(".t").forEach((l) => (l.style.fontSize = f + "px")); }
     shrink(".s3 .money", 860, 56);
-    shrink(".s3 .take", 1380, 36);
+    shrink(".s3 .tip", 1400, 34);
     document.getAnimations().forEach((a) => a.pause());
   });
   const frameDir = path.join(dir, ".reel");

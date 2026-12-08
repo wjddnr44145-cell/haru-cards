@@ -172,7 +172,7 @@ function outroSlide(post) {
   const o = post.outro || {};
   return `<div class="slide dark outro mood-${post.mood || "dark"}"><div style="position:absolute;top:0;left:0;right:0">${top(post)}</div>
     <div class="big">${rich(o.title || "오늘 뉴스,\n여기까지 **딱 1분.**")}</div>
-    <div class="small">${rich(o.sub || "매일 아침·저녁, 꼭 알아야 할 뉴스만 골라 카드로 정리해 드려요.")}</div>
+    <div class="small">${rich(o.sub || "매일 아침·저녁, 내 지갑에 닿는 뉴스만 골라 정리해 드려요.")}</div>
     <div class="cta"><span class="on">팔로우 ${HANDLE}</span><span>저장하기</span><span>친구에게 공유</span></div></div>`;
 }
 
@@ -233,17 +233,167 @@ async function main() {
     .cta b{color:#FF5A3C}
     .handle{margin-top:20px;font-size:32px;font-weight:600;opacity:.75}
   </style></head><body><div class="blur"></div><div class="wrap">
-    <div class="badge"><i></i>NEW 카드뉴스</div>
+    <div class="badge"><i></i>${post.format === "reel" ? "NEW 10초 요약" : "NEW 카드뉴스"}</div>
     <div class="label">${esc(post.date_label)}</div>
     <div class="card"></div>
-    <div class="cta">👆 프로필 눌러서<br><b>전체 카드 넘겨보기</b></div>
+    <div class="cta">${post.format === "reel" ? "👆 프로필에서<br><b>10초 요약 보기</b>" : "👆 프로필 눌러서<br><b>전체 카드 넘겨보기</b>"}</div>
     <div class="handle">${HANDLE}</div>
   </div></body></html>`);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(dir, "story.jpg"), type: "jpeg", quality: 90 });
 
-  // Reel: every card on a 9:16 frame (blurred card behind, card full width, hook text on top),
-  // then ffmpeg turns the frames into reel.mp4 with short crossfades.
+  await browser.close();
+  if (post.reel) await motionReel(post, dir, files);
+  else await slideReel(post, dir, files);
+  fs.writeFileSync(path.join(dir, "slides.json"), JSON.stringify(files, null, 1));
+  console.log(`rendered ${files.length} slides + story + reel → ${dir}`);
+}
+
+
+function pickMusic(post) {
+  const MUSIC_DIR = path.join(ROOT, "assets/music");
+  const pool = fs.existsSync(MUSIC_DIR) ? fs.readdirSync(MUSIC_DIR).filter((f) => f.endsWith(".mp3")) : [];
+  const moodKey = post.mood === "light" ? "light" : post.mood === "dark" ? "dark" : "neutral";
+  let music = post.music ? `${post.music}.mp3` : null;
+  if (!music) {
+    const cands = pool.filter((f) => f.startsWith(moodKey)).sort();
+    const h = [...(post.id || post.issue || "")].reduce((a, c) => a + c.charCodeAt(0), 0);
+    music = cands.length ? cands[h % cands.length] : null;
+  }
+  return music && fs.existsSync(path.join(MUSIC_DIR, music)) ? path.join(MUSIC_DIR, music) : null;
+}
+
+// Motion reel (post.reel): ~10 s, 9:16, made for the first second.
+//   0.0–3.2 s  hook: one huge number/word pops in over the cover photo (slow zoom)
+//   3.2–7.2 s  three short beats slide in one by one
+//   7.2–10  s  "💰 내 돈 포인트" takeaway + save/follow
+// post.reel = { big, hook, beats[3], money, series? }. CSS animations are paused and
+// stepped frame by frame (Web Animations currentTime), then ffmpeg encodes the frames.
+async function motionReel(post, dir, files) {
+  const r = post.reel;
+  const SH = 1920, FPS = 30, T = 10;
+  const light = post.mood === "light";
+  const ink = light ? "#141414" : "#F5F2EC", acc = light ? "#E8401E" : "#FF5A3C";
+  const veil = light ? "rgba(247,244,238," : "rgba(8,8,8,";
+  const img = (f) => {
+    const p = f && (f.endsWith(".jpg") ? path.join(dir, f) : path.join(BG_DIR, `${f}.jpg`));
+    return p && fs.existsSync(p) ? `url(data:image/jpeg;base64,${fs.readFileSync(p).toString("base64")})` : "none";
+  };
+  const it = post.items || [];
+  const bgA = img(post.cover.bg || post.cover.photo || (it[0] && it[0].bg));
+  const bgB = img((it[0] && it[0].bg) || post.cover.bg);
+  const bgC = img((it[it.length - 1] && it[it.length - 1].bg) || post.cover.bg);
+  const rr = (x) => rich(x).replace(/class="hl"/g, `class="hl" style="color:${acc}"`);
+  const series = r.series || "10초 요약";
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${fontFaces()}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:${W}px;height:${SH}px;font-family:P,sans-serif;background:${light ? "#F7F4EE" : "#080808"};color:${ink};overflow:hidden;word-break:keep-all}
+  .sc{position:absolute;inset:0;opacity:0}
+  .ph{position:absolute;inset:0;background-size:cover;background-position:center}
+  .vl{position:absolute;inset:0}
+  .wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+  .top{position:absolute;top:150px;left:90px;right:90px;display:flex;justify-content:space-between;align-items:center}
+  .badge{background:#FF4B2B;color:#fff;font-weight:900;font-size:42px;padding:14px 30px;border-radius:16px}
+  .brand{font-weight:800;font-size:34px;opacity:.8}
+  .prog{position:absolute;left:0;top:0;height:14px;background:#FF4B2B;width:100%;transform-origin:left;z-index:5}
+  .big{font-size:300px;font-weight:900;letter-spacing:-.05em;line-height:1;color:${acc};white-space:nowrap}
+  .hook{margin-top:40px;font-size:76px;font-weight:900;line-height:1.22;letter-spacing:-.035em}
+  .ttl{font-size:46px;font-weight:800;color:${acc};margin-bottom:56px;letter-spacing:.02em}
+  .beat{display:flex;gap:30px;align-items:flex-start;margin-bottom:58px;font-size:66px;font-weight:800;line-height:1.3;letter-spacing:-.03em;opacity:0}
+  .beat .n{flex:none;width:84px;height:84px;border-radius:50%;background:#FF4B2B;color:#fff;font-size:46px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-top:4px}
+  .mlbl{display:inline-block;align-self:flex-start;background:#FF4B2B;color:#fff;font-size:46px;font-weight:900;padding:14px 30px;border-radius:16px}
+  .money{margin-top:44px;font-size:88px;font-weight:900;line-height:1.24;letter-spacing:-.04em}
+  .cta{position:absolute;bottom:260px;left:90px;right:90px;display:flex;gap:22px;opacity:0}
+  .cta span{border:3px solid ${light ? "rgba(20,20,20,.3)" : "rgba(245,242,236,.4)"};border-radius:999px;padding:20px 34px;font-size:38px;font-weight:800}
+  .cta span.on{background:#FF4B2B;border-color:#FF4B2B;color:#fff}
+  @keyframes zoom{from{transform:scale(1)}to{transform:scale(1.14)}}
+  ${[[0, 0, 3.0, 3.3], [3.0, 3.3, 7.0, 7.3], [7.0, 7.3, T, T]].map(([a, b, c, d], k) =>
+    `@keyframes vis${k + 1}{0%{opacity:${a ? 0 : 1}}${a ? `${(a / T) * 100}%{opacity:0}${(b / T) * 100}%{opacity:1}` : ""}${c < T ? `${(c / T) * 100}%{opacity:1}${(d / T) * 100}%{opacity:0}` : ""}100%{opacity:${c < T ? 0 : 1}}}`).join("\n")}
+  @keyframes pop{0%{opacity:0;transform:scale(1.6)}60%{opacity:1;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+  @keyframes up{0%{opacity:0;transform:translateY(60px)}100%{opacity:1;transform:none}}
+  @keyframes left{0%{opacity:0;transform:translateX(-80px)}100%{opacity:1;transform:none}}
+  @keyframes bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  </style></head><body>
+  <div class="prog a" style="animation:bar ${T}s linear both"></div>
+  <div class="sc a" style="animation:vis1 ${T}s linear both">
+    <div class="ph a" style="background-image:${bgA};animation:zoom 3.4s linear both"></div>
+    <div class="vl" style="background:linear-gradient(to bottom,${veil}.55) 0%,${veil}.35) 30%,${veil}.88) 62%,${veil}.97) 100%)"></div>
+    <div class="top"><span class="badge">${esc(series)}</span><span class="brand">NEWS PICK</span></div>
+    <div class="wrap" style="justify-content:flex-end;padding-bottom:330px">
+      <div class="big a" style="animation:pop .55s .1s both">${esc(r.big)}</div>
+      <div class="hook a" style="animation:up .5s .55s both">${rr(r.hook)}</div>
+    </div>
+  </div>
+  <div class="sc a" style="animation:vis2 ${T}s linear both">
+    <div class="ph a" style="background-image:${bgB};filter:blur(6px);animation:zoom 4.5s 3s linear both"></div>
+    <div class="vl" style="background:${veil}.86)"></div>
+    <div class="top"><span class="badge">${esc(series)}</span><span class="brand">NEWS PICK</span></div>
+    <div class="wrap">
+      <div class="ttl a" style="animation:up .4s 3.1s both">핵심만 3줄</div>
+      ${(r.beats || []).slice(0, 3).map((b, k) => `<div class="beat a" style="animation:left .45s ${(3.3 + k * 1.15).toFixed(2)}s both"><span class="n">${k + 1}</span><span>${rr(b)}</span></div>`).join("")}
+    </div>
+  </div>
+  <div class="sc a" style="animation:vis3 ${T}s linear both">
+    <div class="ph a" style="background-image:${bgC};filter:blur(6px);animation:zoom 3.5s 7s linear both"></div>
+    <div class="vl" style="background:${veil}.86)"></div>
+    <div class="top"><span class="badge">${esc(series)}</span><span class="brand">NEWS PICK</span></div>
+    <div class="wrap">
+      <span class="mlbl a" style="animation:pop .45s 7.15s both">💰 내 돈 포인트</span>
+      <div class="money a" style="animation:up .5s 7.45s both">${rr(r.money)}</div>
+    </div>
+    <div class="cta a" style="animation:up .45s 8.3s both"><span class="on">팔로우 ${HANDLE}</span><span>저장 💾</span></div>
+  </div>
+  </body></html>`;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: W, height: SH }, deviceScaleFactor: 1 });
+  await page.setContent(html);
+  await page.evaluate(() => document.fonts.ready);
+  // shrink text that does not fit the width/height
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll(".big")) {
+      let f = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.parentElement.clientWidth && f > 120) { f -= 8; el.style.fontSize = f + "px"; }
+    }
+    for (const w of document.querySelectorAll(".wrap")) {
+      const kids = [...w.querySelectorAll(".hook,.beat,.money")];
+      const els = [...w.children];
+      const used = () => {
+        const r = els.map((e) => e.getBoundingClientRect());
+        return Math.max(...r.map((x) => x.bottom)) - Math.min(...r.map((x) => x.top));
+      };
+      let guard = 0;
+      while (used() > 1150 && guard++ < 20)
+        for (const k of kids) k.style.fontSize = Math.max(40, parseFloat(getComputedStyle(k).fontSize) - 3) + "px";
+    }
+    document.getAnimations().forEach((a) => a.pause());
+  });
+  const frameDir = path.join(dir, ".reel");
+  fs.rmSync(frameDir, { recursive: true, force: true });
+  fs.mkdirSync(frameDir, { recursive: true });
+  const N = FPS * T;
+  for (let f = 0; f < N; f++) {
+    await page.evaluate((ms) => document.getAnimations().forEach((a) => (a.currentTime = ms)), (f * 1000) / FPS);
+    await page.screenshot({ path: path.join(frameDir, `f${String(f).padStart(4, "0")}.jpg`), type: "jpeg", quality: 88 });
+    if (f === 75) fs.copyFileSync(path.join(frameDir, "f0075.jpg"), path.join(dir, "reel_cover.jpg"));
+  }
+  await browser.close();
+  const args = ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(frameDir, "f%04d.jpg")];
+  const music = pickMusic(post);
+  if (music) { args.push("-stream_loop", "-1", "-i", music); console.log(`reel music: ${path.basename(music)}`); }
+  else args.push("-f", "lavfi", "-t", String(T), "-i", "anullsrc=r=44100:cl=stereo");
+  args.push("-filter_complex", `[1:a]atrim=0:${T},afade=t=in:d=0.3,afade=t=out:st=${T - 1.5}:d=1.5,volume=0.85[a]`,
+    "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", String(FPS), "-preset", "medium", "-crf", "20",
+    "-c:a", "aac", "-b:a", "128k", "-t", String(T), "-movflags", "+faststart", path.join(dir, "reel.mp4"));
+  require("child_process").execFileSync("ffmpeg", args, { stdio: "inherit" });
+  fs.rmSync(frameDir, { recursive: true, force: true });
+}
+
+// Legacy reel (posts without post.reel): every card on a 9:16 frame with crossfades.
+async function slideReel(post, dir, files) {
+  const SH = 1920;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: W, height: SH }, deviceScaleFactor: 1 });
   const frameDir = path.join(dir, ".reel");
   fs.mkdirSync(frameDir, { recursive: true });
   const hook = post.reel_hook || post.cover.kicker || "오늘의 이슈";
@@ -308,8 +458,6 @@ async function main() {
   require("child_process").execFileSync("ffmpeg", args, { stdio: "inherit" });
   fs.rmSync(frameDir, { recursive: true, force: true });
 
-  fs.writeFileSync(path.join(dir, "slides.json"), JSON.stringify(files, null, 1));
-  console.log(`rendered ${files.length} slides + story + reel → ${dir}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -72,12 +72,13 @@ def publish_container(cid, label):
     raise RuntimeError(f"{label}: media still not ready after retries")
 
 
-def reel_container(d, a, rel, post):
-    """Create (not publish) the reel container for reel.mp4. share_to_feed=false keeps the
-    profile grid to one entry per issue (the carousel); the reel still goes to the Reels tab."""
-    url = f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/reel.mp4"
-    rc = call("POST", f"{IG}/media", media_type="REELS", video_url=url, caption=post["caption"],
-              share_to_feed="false", soft=True)["id"]
+def reel_container(d, a, rel, post, to_feed=False):
+    """Create (not publish) the reel container for reel.mp4. For carousel posts share_to_feed=false
+    keeps the profile grid to one entry per issue; reel-only posts (format "reel") go to the grid."""
+    base = f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}"
+    extra = {"cover_url": f"{base}/reel_cover.jpg"} if os.path.exists(os.path.join(d, "reel_cover.jpg")) else {}
+    rc = call("POST", f"{IG}/media", media_type="REELS", video_url=f"{base}/reel.mp4", caption=post["caption"],
+              share_to_feed="true" if to_feed else "false", soft=True, **extra)["id"]
     wait_ready(rc, "reel", tries=60, every=5)
     return rc
 
@@ -122,12 +123,14 @@ def publish_one(d, a):
     urls = [f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/{s}" for s in slides]
 
     check = urls + [f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/{f}"
-                    for f in ("story.jpg", "reel.mp4") if os.path.exists(os.path.join(d, f))]
+                    for f in ("story.jpg", "reel.mp4", "reel_cover.jpg") if os.path.exists(os.path.join(d, f))]
     for u in check:  # Instagram fails with an unhelpful error if a URL is not reachable
         with urllib.request.urlopen(urllib.request.Request(u, method="HEAD"), timeout=30) as r:
             if r.status != 200:
                 sys.exit(f"image not reachable: {u}")
     print(f"{len(check)} files reachable ({len(urls)} cards + story/reel)")
+    if post.get("format") == "reel":
+        return publish_reel_only(d, a, rel, post)
     if a.dry_run:
         print("\n".join(urls))
         print("--- caption ---\n" + post["caption"])
@@ -217,6 +220,54 @@ def publish_one(d, a):
         except (SystemExit, KeyError, RuntimeError) as e:
             rec["reel_error"] = str(e)
             print(f"reel FAILED (post is fine): {e}", flush=True)
+    json.dump(rec, open(os.path.join(d, "published.json"), "w"), indent=1)
+    print("PUBLISHED", d, json.dumps(rec, ensure_ascii=False), flush=True)
+
+
+def publish_reel_only(d, a, rel, post):
+    """format "reel": the 10-second motion reel is the post (shown on the grid), then the story.
+    No carousel. The reel failing is a failed post."""
+    if not os.path.exists(os.path.join(d, "reel.mp4")):
+        sys.exit(f"{d}: format reel but no reel.mp4")
+    if a.dry_run:
+        print("--- caption ---\n" + post["caption"])
+        return
+    if a.validate:
+        print(f"VALIDATED reel container {reel_container(d, a, rel, post, to_feed=True)} — not published", flush=True)
+        return
+    try:
+        rc = reel_container(d, a, rel, post, to_feed=True)
+        media_id = publish_container(rc, "reel")["id"]
+    except RuntimeError as e:
+        latest = call("GET", f"{IG}/media", fields="id,caption,media_product_type", limit=1).get("data", [])
+        if latest and (latest[0].get("caption") or "").strip() == post["caption"].strip():
+            media_id = latest[0]["id"]
+            print(f"reel publish answered an error but the reel is live (continuing): {e}", flush=True)
+        else:
+            sys.exit(str(e))
+    link = call("GET", media_id, fields="permalink").get("permalink")
+    rec = {"format": "reel", "media_id": media_id, "reel_id": media_id, "permalink": link, "reel_permalink": link,
+           "published_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    print(f"reel published {link}", flush=True)
+    msg = post.get("reel_comment") or post.get("first_comment")
+    if msg:
+        try:
+            rec["comment_id"] = call("POST", f"{media_id}/comments", message=msg, soft=True)["id"]
+            print("first comment posted", flush=True)
+        except (KeyError, RuntimeError) as e:
+            rec["comment_error"] = str(e)
+    if os.path.exists(os.path.join(d, "story.jpg")) and not a.no_story:
+        print(f"waiting {a.step_gap_min} min before the story", flush=True)
+        time.sleep(a.step_gap_min * 60)
+        try:
+            story_url = f"https://raw.githubusercontent.com/{CONFIG['repo']}/{a.ref}/{rel}/story.jpg"
+            sc = call("POST", f"{IG}/media", media_type="STORIES", image_url=story_url, soft=True)["id"]
+            wait_ready(sc, "story")
+            rec["story_id"] = publish_container(sc, "story")["id"]
+            print("story published", flush=True)
+        except (SystemExit, KeyError, RuntimeError) as e:
+            rec["story_error"] = str(e)
+            print(f"story FAILED (reel is fine): {e}", flush=True)
     json.dump(rec, open(os.path.join(d, "published.json"), "w"), indent=1)
     print("PUBLISHED", d, json.dumps(rec, ensure_ascii=False), flush=True)
 

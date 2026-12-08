@@ -126,6 +126,8 @@ body{width:${W}px;height:${H}px;font-family:P,sans-serif;-webkit-font-smoothing:
 .tcard.mood-dark .tbl td{background:#1d1d1d;border-color:rgba(255,255,255,.08)}
 .tbl td:first-child{font-weight:800;text-align:left;padding-left:26px}
 .tbl tr.on td{background:#FFE7DF;color:#141414}
+.tcard.mood-dark .tbl tr.on td{background:#3a1d16;color:#F5F2EC}
+.tcard.mood-dark .tbl td b{color:#FF6A4D}
 .tbl td b{color:#E8401E;font-weight:900}
 .tnote{margin:22px 80px 0;font-size:26px;line-height:1.45;opacity:.65;font-weight:500}
 .savehint{margin:26px 80px 0;align-self:flex-start;font-size:28px;font-weight:800;color:#E8401E}

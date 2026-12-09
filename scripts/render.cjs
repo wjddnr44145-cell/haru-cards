@@ -357,7 +357,7 @@ async function motionReel(post, dir, tmp) {
       <div class="k a" style="animation:up .3s 2.15s both">핵심만 세 줄</div>
       <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${(2.3 + k * 0.9).toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>
     <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}
-      <div class="k a" style="animation:up .3s 6.15s both">그래서 내 돈은?</div>
+      <div class="k a" style="animation:up .3s 6.15s both">${esc(r.money_label || "그래서 내 돈은?")}</div>
       <div class="money a" style="animation:up .4s 6.3s both">${rich(r.money)}</div>
       ${post.take_short ? `<div class="tip a" style="animation:up .4s 6.9s both">${esc(plain(post.take_short))}</div>` : ""}
       <div class="btn p a" style="animation:up .4s 7.4s both">${cta}</div></div>

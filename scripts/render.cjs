@@ -312,7 +312,7 @@ async function motionReel(post, dir, tmp) {
   const FPS = 30, T = 10;
   const it = post.items || [];
   const pf = photoFile(dir, post.cover.photo, post.cover.bg);
-  const vis = [[0, 0, 2.1, 2.35], [2.1, 2.35, 6.1, 6.35], [6.1, 6.35, T, T]].map(([a, b, c, d], i) =>
+  const vis = [[0, 0, 1.6, 1.85], [1.6, 1.85, 6.1, 6.35], [6.1, 6.35, T, T]].map(([a, b, c, d], i) =>
     `@keyframes vis${i + 1}{0%{opacity:${a ? 0 : 1}}${a ? `${(a / T) * 100}%{opacity:0}${(b / T) * 100}%{opacity:1}` : ""}${c < T ? `${(c / T) * 100}%{opacity:1}${(d / T) * 100}%{opacity:0}` : ""}100%{opacity:${c < T ? 0 : 1}}}`).join("\n");
   const cta = post.share_to ? `${esc(post.share_to)} 단톡방에 공유하기` : it.some((x) => x.table) ? `저장하고 내 경우 찾기` : `팔로우하고 매일 10초 요약`;
   const head = `<div class="hd" style="top:120px"><div class="logo"><i></i>하루카드<small>${esc(r.series || "10초 요약")}</small></div><div class="pg">${HANDLE}</div></div>`;
@@ -341,7 +341,8 @@ async function motionReel(post, dir, tmp) {
     .a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
     @keyframes zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
     @keyframes pop{0%{opacity:0;transform:translateY(40px) scale(1.12)}60%{opacity:1;transform:scale(.98)}100%{opacity:1;transform:none}}
-    @keyframes slam{0%{transform:scale(1.3)}65%{transform:scale(.95)}100%{transform:none}}
+    @keyframes slam{0%{opacity:0;transform:scale(1.3)}25%{opacity:1}65%{transform:scale(.95)}100%{opacity:1;transform:none}}
+    @keyframes zin{from{transform:scale(1.35)}to{transform:scale(1.05)}}
     @keyframes throb{0%,100%{transform:none}50%{transform:scale(1.06)}}
     @keyframes settle{0%{transform:scale(1.08)}100%{transform:none}}
     @keyframes nudge{0%{transform:translateY(-14px) rotate(-1deg)}60%{transform:translateY(4px)}100%{transform:none}}
@@ -351,13 +352,13 @@ async function motionReel(post, dir, tmp) {
   </style><div class="stage">
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
     <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
-      ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zoom 3.4s linear both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}
-      ${r.question ? `<div class="q a" style="animation:pop .45s .3s both"><span>${rich(r.question).replace(/class="hl"/g, "")}</span></div>` : ""}
-      <div class="bc a" style="animation:slam .4s 0s both"><div class="big a" style="animation:throb .6s .9s 2 both">${esc(r.big)}</div></div>
-      <div class="hook a" style="animation:up .35s .6s both">${rich(r.hook)}</div></div>
+      ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zin 1.6s cubic-bezier(.2,.7,.3,1) both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}
+      ${r.question ? `<div class="q a" style="animation:pop .4s .15s both"><span>${rich(r.question).replace(/class="hl"/g, "")}</span></div>` : ""}
+      <div class="bc a" style="animation:slam .4s .35s both"><div class="big a" style="animation:throb .5s 1s 1 both">${esc(r.big)}</div></div>
+      <div class="hook a" style="animation:up .35s .7s both">${rich(r.hook)}</div></div>
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
-      <div class="k a" style="animation:up .3s 2.15s both">핵심만 세 줄</div>
-      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${(2.3 + k * 0.9).toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>
+      <div class="k a" style="animation:up .3s 1.65s both">핵심만 세 줄</div>
+      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${(1.8 + k * 1.1).toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>
     <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s 6.15s both">${esc(r.money_label || "그래서 내 돈은?")}</div>
       <div class="money a" style="animation:up .4s 6.3s both">${rich(r.money)}</div>

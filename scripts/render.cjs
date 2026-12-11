@@ -341,6 +341,8 @@ async function motionReel(post, dir, tmp) {
     .a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
     @keyframes zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
     @keyframes pop{0%{opacity:0;transform:translateY(40px) scale(1.12)}60%{opacity:1;transform:scale(.98)}100%{opacity:1;transform:none}}
+    @keyframes slam{0%{transform:scale(1.3)}65%{transform:scale(.95)}100%{transform:none}}
+    @keyframes throb{0%,100%{transform:none}50%{transform:scale(1.06)}}
     @keyframes settle{0%{transform:scale(1.08)}100%{transform:none}}
     @keyframes nudge{0%{transform:translateY(-14px) rotate(-1deg)}60%{transform:translateY(4px)}100%{transform:none}}
     @keyframes up{0%{opacity:0;transform:translateY(50px)}100%{opacity:1;transform:none}}
@@ -350,9 +352,9 @@ async function motionReel(post, dir, tmp) {
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
     <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
       ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zoom 3.4s linear both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}
-      ${r.question ? `<div class="q a" style="animation:nudge .5s 0s both"><span>${rich(r.question).replace(/class="hl"/g, "")}</span></div>` : ""}
-      <div class="bc a" style="animation:settle .45s 0s both"><div class="big">${esc(r.big)}</div></div>
-      <div class="hook a" style="animation:up .35s .25s both">${rich(r.hook)}</div></div>
+      ${r.question ? `<div class="q a" style="animation:pop .45s .3s both"><span>${rich(r.question).replace(/class="hl"/g, "")}</span></div>` : ""}
+      <div class="bc a" style="animation:slam .4s 0s both"><div class="big a" style="animation:throb .6s .9s 2 both">${esc(r.big)}</div></div>
+      <div class="hook a" style="animation:up .35s .6s both">${rich(r.hook)}</div></div>
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s 2.15s both">핵심만 세 줄</div>
       <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${(2.3 + k * 0.9).toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>

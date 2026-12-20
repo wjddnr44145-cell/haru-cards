@@ -116,6 +116,91 @@ def compose(chords, bpm, arp=True, beat=True, pad_cut=1800, bright=1.0, bass=Tru
     return buf
 
 
+def epiano(f, dur):  # soft FM electric piano
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    mod = 1.8 * np.exp(-t * 4) * np.sin(2 * np.pi * f * 1.0 * t)
+    s = np.sin(2 * np.pi * f * t + mod) * np.exp(-t * 1.6)
+    s += 0.15 * np.sin(2 * np.pi * f * 2 * t) * np.exp(-t * 5)
+    return s * env(n, a=0.004, r=0.2)
+
+
+def marimba(f, dur):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    s = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 30)
+    return s * np.exp(-t * 9) * env(n, a=0.002, r=0.05)
+
+
+def rim(dur=0.08):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * 1700 * t) * 0.5 + np.random.randn(n) * 0.5) * np.exp(-t * 90)
+
+
+def snap(dur=0.09):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = np.random.randn(n) * np.exp(-t * 60)
+    return np.diff(np.concatenate([[0], x])) * 0.8
+
+
+def compose2(chords, bpm, style, dur=32.0, seed=0):
+    """v2 sound: 'lofi' = swung e-piano chords + soft beat + vinyl hiss,
+    'explainer' = bouncy marimba riff + finger snaps + round bass."""
+    np.random.seed(seed)
+    buf = np.zeros(int(dur * SR) + SR)
+    beat_s = 60 / bpm
+    bar = beat_s * 4
+    t, k = 0.0, 0
+    while t < dur:
+        ch = chords[k % len(chords)]
+        if style == "lofi":
+            for j, n_ in enumerate(ch):  # strummed chord, then a swung re-hit
+                add(buf, 0.15 * epiano(note(n_), bar * 0.6), t + j * 0.025)
+                add(buf, 0.09 * epiano(note(n_ + 12 if j == len(ch) - 1 else n_), beat_s), t + beat_s * 2.66 + j * 0.02)
+            add(buf, 0.32 * pluck(note(ch[0] - 24), bar * 0.8, bright=0.1), t)
+            for b in range(4):
+                if b in (0, 2):
+                    add(buf, 0.38 * kick(0.3), t + b * beat_s + (0.0 if b == 0 else beat_s * 0.66 * (k % 2)))
+                else:
+                    add(buf, 0.22 * rim(), t + b * beat_s)
+                add(buf, 0.10 * hat(), t + b * beat_s + beat_s * 0.66)
+        else:  # explainer
+            riff = [0, 2, 1, 2, 0, 2, 1, 3]
+            seq = ch + [ch[0] + 12]
+            for s_ in range(8):
+                add(buf, 0.17 * marimba(note(seq[riff[s_] % len(seq)] + 12), beat_s * 0.6), t + s_ * beat_s / 2)
+            add(buf, 0.12 * pad([note(n_) for n_ in ch], bar + 0.4, cutoff=1200), t)
+            add(buf, 0.33 * pluck(note(ch[0] - 12), beat_s * 1.5, bright=0.15), t)
+            add(buf, 0.28 * pluck(note(ch[0] - 12), beat_s * 1.0, bright=0.15), t + beat_s * 2.5)
+            for b in (1, 3):
+                add(buf, 0.30 * snap(), t + b * beat_s)
+            for b in range(8):
+                add(buf, 0.06 * hat(0.04), t + b * beat_s / 2)
+        t += bar
+        k += 1
+    buf = buf[: int(dur * SR)]
+    if style == "lofi":
+        buf += np.random.randn(len(buf)) * 0.006  # vinyl hiss
+        buf = lowpass(buf, 5000)
+    f = int(1.5 * SR)
+    buf[:f] *= np.linspace(0, 1, f)
+    buf[-f * 2:] *= np.linspace(1, 0, f * 2)
+    buf = np.tanh(buf * 1.2)
+    return buf / (np.max(np.abs(buf)) + 1e-9) * 0.7
+
+
+# v2 set (12/20): the reels now carry narration, so the beds are simpler and new in sound.
+TRACKS2 = {
+    "light_3": ([[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]], 118, "explainer"),  # Cmaj7 Am7 Dm7 G7
+    "light_4": ([[65, 69, 72, 76], [64, 67, 71, 74], [62, 65, 69, 72], [67, 71, 74, 77]], 92, "lofi"),        # Fmaj7 Em7 Dm7 G7
+    "neutral_3": ([[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 60, 64, 67]], 86, "lofi"),      # Dm7 G7 Cmaj7 Am7
+    "neutral_4": ([[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]], 112, "explainer"),                # Am F C G
+    "dark_3": ([[57, 60, 64, 67], [53, 57, 60, 64], [52, 55, 59, 62], [57, 60, 64, 67]], 76, "lofi"),         # Am7 Fmaj7 Em7 Am7
+    "dark_4": ([[52, 55, 59], [48, 52, 55], [50, 54, 57], [47, 50, 54]], 96, "explainer"),                    # Em C D Bm
+}
+
 TRACKS = {
     # name: (chords as MIDI notes, bpm, options)
     "light_1": ([[60, 64, 67], [67, 71, 74], [69, 72, 76], [65, 69, 72]], 104, dict(bright=1.0)),               # C G Am F
@@ -128,9 +213,15 @@ TRACKS = {
 
 
 def main():
+    # v1 tracks live in assets/music/old (kept for re-renders); the picker only reads v2.
+    import sys
     os.makedirs(OUT, exist_ok=True)
-    for i, (name, (chords, bpm, opt)) in enumerate(TRACKS.items()):
-        x = compose(chords, bpm, seed=i, **opt)
+    if "--v1" in sys.argv:
+        jobs = [(n, lambda c=c, b=b, o=o, i=i: compose(c, b, seed=i, **o)) for i, (n, (c, b, o)) in enumerate(TRACKS.items())]
+    else:
+        jobs = [(n, lambda c=c, b=b, st=st, i=i: compose2(c, b, st, seed=10 + i)) for i, (n, (c, b, st)) in enumerate(TRACKS2.items())]
+    for name, fn in jobs:
+        x = fn()
         stereo = np.stack([x, np.roll(x, 300)], axis=1)
         wav = os.path.join(OUT, name + ".wav")
         with wave.open(wav, "wb") as w:

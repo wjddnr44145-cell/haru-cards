@@ -309,13 +309,28 @@ async function main() {
 //   7.2–10  s  "그래서 내 돈은?" + money + take_short tip + action button
 async function motionReel(post, dir, tmp) {
   const r = post.reel || { big: post.cover.big || "", hook: post.cover.title, beats: (post.items[0] || {}).points || [], money: (post.items.at(-1) || {}).why || "" };
-  const FPS = 30, T = 10;
+  const FPS = 30;
+  // Narration (scripts/make_voice.py → voice_0..4.mp3): scenes follow the clips.
+  const vf = [0, 1, 2, 3, 4].map((i) => path.join(dir, `voice_${i}.mp3`));
+  const hasVoice = vf.every((f) => fs.existsSync(f));
+  const dur = (f) => parseFloat(require("child_process").execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString());
+  let a1 = 1.6, a2 = 6.1, T = 10, bt = [1.8, 2.9, 4.0], vAt = [];
+  if (hasVoice) {
+    const d = vf.map(dur), g = 0.25;
+    vAt[0] = 0.3;
+    a1 = Math.max(1.6, vAt[0] + d[0] + 0.15);
+    let t = a1 + 0.35;
+    for (let k = 0; k < 3; k++) { vAt[k + 1] = t; bt[k] = t - 0.1; t += d[k + 1] + g; }
+    a2 = t + 0.05;
+    vAt[4] = a2 + 0.3;
+    T = Math.max(10, Math.ceil((vAt[4] + d[4] + 1.6) * 10) / 10);
+  }
   const it = post.items || [];
   const pf = photoFile(dir, post.cover.photo, post.cover.bg);
-  const vis = [[0, 0, 1.6, 1.85], [1.6, 1.85, 6.1, 6.35], [6.1, 6.35, T, T]].map(([a, b, c, d], i) =>
+  const vis = [[0, 0, a1, a1 + 0.25], [a1, a1 + 0.25, a2, a2 + 0.25], [a2, a2 + 0.25, T, T]].map(([a, b, c, d], i) =>
     `@keyframes vis${i + 1}{0%{opacity:${a ? 0 : 1}}${a ? `${(a / T) * 100}%{opacity:0}${(b / T) * 100}%{opacity:1}` : ""}${c < T ? `${(c / T) * 100}%{opacity:1}${(d / T) * 100}%{opacity:0}` : ""}100%{opacity:${c < T ? 0 : 1}}}`).join("\n");
   const cta = post.share_to ? `${esc(post.share_to)} 단톡방에 공유하기` : it.some((x) => x.table) ? `저장하고 내 경우 찾기` : `팔로우하고 매일 10초 요약`;
-  const head = `<div class="hd" style="top:120px"><div class="logo"><i></i>하루카드<small>${esc(r.series || "10초 요약")}</small></div><div class="pg">${HANDLE}</div></div>`;
+  const head = `<div class="hd" style="top:120px"><div class="logo"><i></i>하루카드<small>${esc(r.series || (hasVoice ? "생활 상식" : "10초 요약"))}</small></div><div class="pg">${HANDLE}</div></div>`;
   const body = `<style>
     .stage{position:relative;width:${W}px;height:${SH}px;overflow:hidden;background:#fff}
     .sc{position:absolute;inset:0;opacity:0}
@@ -357,13 +372,13 @@ async function motionReel(post, dir, tmp) {
       <div class="bc a" style="animation:slam .4s .35s both"><div class="big a" style="animation:throb .5s 1s 1 both">${esc(r.big)}</div></div>
       <div class="hook a" style="animation:up .35s .7s both">${rich(r.hook)}</div></div>
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
-      <div class="k a" style="animation:up .3s 1.65s both">핵심만 세 줄</div>
-      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${(1.8 + k * 1.1).toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>
+      <div class="k a" style="animation:up .3s ${(a1 + 0.05).toFixed(2)}s both">핵심만 세 줄</div>
+      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${bt[k].toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>
     <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}
-      <div class="k a" style="animation:up .3s 6.15s both">${esc(r.money_label || "그래서 내 돈은?")}</div>
-      <div class="money a" style="animation:up .4s 6.3s both">${rich(r.money)}</div>
-      ${post.take_short ? `<div class="tip a" style="animation:up .4s 6.9s both">${esc(plain(post.take_short))}</div>` : ""}
-      <div class="btn p a" style="animation:up .4s 7.4s both">${cta}</div></div>
+      <div class="k a" style="animation:up .3s ${(a2 + 0.05).toFixed(2)}s both">${esc(r.money_label || "그래서 내 돈은?")}</div>
+      <div class="money a" style="animation:up .4s ${(a2 + 0.2).toFixed(2)}s both">${rich(r.money)}</div>
+      ${post.take_short ? `<div class="tip a" style="animation:up .4s ${(a2 + 0.8).toFixed(2)}s both">${esc(plain(post.take_short))}</div>` : ""}
+      <div class="btn p a" style="animation:up .4s ${(a2 + 1.3).toFixed(2)}s both">${cta}</div></div>
   </div>`;
   const browser = await chromium.launch({ args: ["--allow-file-access-from-files"] });
   const page = await browser.newPage({ viewport: { width: W, height: SH }, deviceScaleFactor: 1 });
@@ -400,7 +415,14 @@ async function motionReel(post, dir, tmp) {
   const music = pickMusic(post);
   if (music) { args.push("-stream_loop", "-1", "-i", music); console.log(`reel music: ${path.basename(music)}`); }
   else args.push("-f", "lavfi", "-t", String(T), "-i", "anullsrc=r=44100:cl=stereo");
-  args.push("-filter_complex", `[1:a]atrim=0:${T},afade=t=in:d=0.3,afade=t=out:st=${T - 1.5}:d=1.5,volume=0.85[a]`,
+  let fc = `[1:a]atrim=0:${T},afade=t=in:d=0.3,afade=t=out:st=${T - 1.5}:d=1.5,volume=${hasVoice ? 0.22 : 0.85}[m]`;
+  if (hasVoice) {
+    vf.forEach((f) => args.push("-i", f));
+    vf.forEach((_, i) => { fc += `;[${i + 2}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(vAt[i] * 1000)}|${Math.round(vAt[i] * 1000)},volume=1.6[v${i}]`; });
+    fc += `;[m]${vf.map((_, i) => `[v${i}]`).join("")}amix=inputs=${vf.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[a]`;
+    console.log(`reel voice: ${vf.length} clips, ${T}s`);
+  } else fc = fc.replace("[m]", "[a]");
+  args.push("-filter_complex", fc,
     "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", String(FPS), "-preset", "medium", "-crf", "20",
     "-c:a", "aac", "-b:a", "128k", "-t", String(T), "-movflags", "+faststart", path.join(dir, "reel.mp4"));
   require("child_process").execFileSync("ffmpeg", args, { stdio: "inherit" });

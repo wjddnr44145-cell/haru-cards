@@ -212,7 +212,65 @@ TRACKS = {
 }
 
 
+PROGS = {  # roman-ish progressions as semitone roots + chord quality (M=maj7, m=min7, D=dom7, t=triad)
+    "major": [[(0, "M"), (9, "m"), (2, "m"), (7, "D")], [(0, "t"), (7, "t"), (9, "m"), (5, "M")],
+              [(5, "M"), (4, "m"), (2, "m"), (7, "D")], [(0, "M"), (5, "M"), (2, "m"), (7, "t")],
+              [(0, "t"), (4, "m"), (5, "M"), (7, "D")], [(9, "m"), (5, "M"), (0, "t"), (7, "t")]],
+    "minor": [[(0, "m"), (8, "M"), (3, "M"), (10, "t")], [(0, "m"), (5, "m"), (8, "M"), (7, "t")],
+              [(0, "m"), (10, "t"), (8, "M"), (7, "D")], [(0, "m"), (3, "M"), (5, "m"), (0, "m")]],
+}
+QUAL = {"M": [0, 4, 7, 11], "m": [0, 3, 7, 10], "D": [0, 4, 7, 10], "t": [0, 4, 7]}
+
+
+def post_track(post_dir):
+    """A fresh bed for one post: key, progression, tempo and style come from the post id,
+    so every reel gets its own music (12/20 user request)."""
+    import hashlib
+    import json
+    post = json.load(open(os.path.join(post_dir, "post.json"), encoding="utf-8"))
+    if post.get("music") == "none":
+        print("music: none (voice only)")
+        return None
+    pid = os.path.basename(os.path.normpath(post_dir))
+    rng = np.random.RandomState(int(hashlib.md5(pid.encode()).hexdigest()[:8], 16))
+    mood = post.get("mood", "neutral")
+    scale = "minor" if mood == "dark" else "major" if mood == "light" else ["major", "minor"][rng.randint(2)]
+    prog = PROGS[scale][rng.randint(len(PROGS[scale]))]
+    root = 55 + rng.randint(9)  # G3..D#4
+    chords = []
+    for r, q in prog:
+        notes = [root + r + i for i in QUAL[q]]
+        while notes[0] > 62:
+            notes = [n - 12 for n in notes]
+        chords.append(notes)
+    style = ["lofi", "explainer"][rng.randint(2)]
+    bpm = int(rng.randint(80, 96) if style == "lofi" else rng.randint(104, 124))
+    if mood == "dark":
+        bpm -= 10
+    x = compose2(chords, bpm, style, dur=40.0, seed=rng.randint(10000))
+    out = os.path.join(post_dir, "music.mp3")
+    write_mp3(x, out)
+    print(f"music: {style} {scale} root={root} bpm={bpm} -> {out}")
+    return out
+
+
+def write_mp3(x, mp3):
+    stereo = np.stack([x, np.roll(x, 300)], axis=1)
+    wav = mp3[:-4] + ".wav"
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((stereo * 32767).astype("<i2").tobytes())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "160k", mp3], check=True)
+    os.remove(wav)
+
+
 def main():
+    import sys
+    if "--post" in sys.argv:
+        post_track(sys.argv[sys.argv.index("--post") + 1])
+        return
     # v1 tracks live in assets/music/old (kept for re-renders); the picker only reads v2.
     import sys
     os.makedirs(OUT, exist_ok=True)

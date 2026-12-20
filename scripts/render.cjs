@@ -248,10 +248,12 @@ async function fit(page) {
   });
 }
 
-function pickMusic(post) {
+function pickMusic(post, dir) {
   const MUSIC_DIR = path.join(ROOT, "assets/music");
   const pool = fs.existsSync(MUSIC_DIR) ? fs.readdirSync(MUSIC_DIR).filter((f) => f.endsWith(".mp3")) : [];
   const moodKey = post.mood === "light" ? "light" : post.mood === "dark" ? "dark" : "neutral";
+  if (post.music === "none") return null; // voice only
+  if (fs.existsSync(path.join(dir, "music.mp3"))) return path.join(dir, "music.mp3"); // per-post track (make_music.py --post)
   let music = post.music ? `${post.music}.mp3` : null;
   if (!music) {
     const cands = pool.filter((f) => f.startsWith(moodKey)).sort();
@@ -412,7 +414,7 @@ async function motionReel(post, dir, tmp) {
   }
   await browser.close();
   const args = ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(frameDir, "f%04d.jpg")];
-  const music = pickMusic(post);
+  const music = pickMusic(post, dir);
   if (music) { args.push("-stream_loop", "-1", "-i", music); console.log(`reel music: ${path.basename(music)}`); }
   else args.push("-f", "lavfi", "-t", String(T), "-i", "anullsrc=r=44100:cl=stereo");
   let fc = `[1:a]atrim=0:${T},afade=t=in:d=0.3,afade=t=out:st=${T - 1.5}:d=1.5,volume=${hasVoice ? 0.22 : 0.85}[m]`;

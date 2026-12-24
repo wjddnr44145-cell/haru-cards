@@ -223,7 +223,7 @@ function outro(post, total) {
     <h2 style="font-size:calc(var(--k,1)*64px)">${rich(head)}</h2>
     ${rest ? `<div class="sub">${rich(rest)}</div>` : ""}
     <div style="margin-top:auto"><div class="btn p">${primary}</div><div class="btn g">${second}</div></div></div>
-    <div class="src">${HANDLE} · 매일 아침 7시 · 저녁 9시</div></div>`;
+    <div class="src">${HANDLE} · 매일 아침 7시 · 저녁 6시</div></div>`;
 }
 
 async function show(page, html, tmp) {

@@ -54,6 +54,65 @@ function kinetic(html, start, span) {
 }
 const MASCOT = path.join(__dirname, "..", "assets", "mascot");
 
+// Reel backgrounds (12/27 user request: pattern + colour change every post, never repeat).
+// 16 patterns x 12 pastel palettes x 3 scales = 576 combos. Each post gets the first unused combo in a
+// fixed shuffled order (history = posts/*/bg_theme.json), never sharing pattern or palette with the
+// previous post. Re-rendering a post reuses its own bg_theme.json. post.reel.bg = {pattern, palette, scale} overrides.
+const svgUri = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+const BG_PALETTES = {
+  cream: ["#FFF8EC", "#F6DDB4"], mint: ["#EAFBF3", "#B9E8D2"], sky: ["#EEF4FF", "#C9DAFF"], lavender: ["#F5F0FF", "#D9CCFF"],
+  peach: ["#FFF1EA", "#FFCDB8"], lemon: ["#FFFCE3", "#F3E58A"], rose: ["#FFF0F4", "#FFC8D6"], sage: ["#F2F7ED", "#CFE2BD"],
+  ice: ["#EEFBFD", "#BDEAF2"], sand: ["#F9F4EC", "#E4D3BB"], mist: ["#F3F4F9", "#D5D8E8"], apricot: ["#FFF6E8", "#FFD6A0"],
+};
+const BG_PATTERNS = {
+  dots: (f, z) => [`radial-gradient(${f} 22%, transparent 23%)`, `${64 * z}px ${64 * z}px`],
+  grid: (f, z) => [`linear-gradient(${f} 3px, transparent 3px), linear-gradient(90deg, ${f} 3px, transparent 3px)`, `${80 * z}px ${80 * z}px`],
+  stripes: (f, z) => [`repeating-linear-gradient(45deg, ${f} 0 ${14 * z}px, transparent ${14 * z}px ${46 * z}px)`, "auto"],
+  checker: (f, z) => [`conic-gradient(${f} 25%, transparent 0 50%, ${f} 0 75%, transparent 0)`, `${120 * z}px ${120 * z}px`],
+  lines: (f, z) => [`repeating-linear-gradient(0deg, ${f} 0 3px, transparent 3px ${56 * z}px)`, "auto"],
+  sunburst: (f, z) => [`repeating-conic-gradient(from 0deg at 50% 105%, ${f} 0 ${4 * z}deg, transparent ${4 * z}deg ${12 * z}deg)`, "auto"],
+  rings: (f, z) => [`repeating-radial-gradient(circle at 85% 15%, ${f} 0 ${6 * z}px, transparent ${6 * z}px ${42 * z}px)`, "auto"],
+  blobs: (f, z) => [`radial-gradient(circle at 12% 18%, ${f} 0 ${240 * z}px, transparent ${242 * z}px), radial-gradient(circle at 92% 55%, ${f} 0 ${300 * z}px, transparent ${302 * z}px), radial-gradient(circle at 20% 95%, ${f} 0 ${200 * z}px, transparent ${202 * z}px)`, "auto"],
+  waves: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60"><path d="M0 30 Q40 6 80 30 T160 30" stroke="${f}" stroke-width="5" fill="none"/></svg>`), `${160 * z}px ${60 * z}px`],
+  zigzag: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="48"><polyline points="0,36 20,12 40,36 60,12 80,36" stroke="${f}" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>`), `${80 * z}px ${48 * z}px`],
+  plus: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><path d="M45 30v30M30 45h30" stroke="${f}" stroke-width="7" stroke-linecap="round"/></svg>`), `${90 * z}px ${90 * z}px`],
+  triangles: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="110" height="96"><path d="M55 22 L80 66 L30 66 Z" fill="none" stroke="${f}" stroke-width="5" stroke-linejoin="round"/></svg>`), `${110 * z}px ${96 * z}px`],
+  confetti: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect x="14" y="26" width="44" height="16" rx="8" fill="${f}" transform="rotate(30 36 34)"/><circle cx="140" cy="40" r="13" fill="${f}"/><rect x="104" y="128" width="44" height="16" rx="8" fill="${f}" transform="rotate(-40 126 136)"/><circle cx="50" cy="150" r="10" fill="${f}"/><path d="M168 92 l14 24 l-28 0 z" fill="${f}"/></svg>`), `${200 * z}px ${200 * z}px`],
+  sparkle: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><path d="M40 20 Q44 40 60 44 Q44 48 40 68 Q36 48 20 44 Q36 40 40 20Z" fill="${f}"/><path d="M110 90 Q112 100 120 102 Q112 104 110 114 Q108 104 100 102 Q108 100 110 90Z" fill="${f}"/></svg>`), `${140 * z}px ${140 * z}px`],
+  hearts: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><path d="M60 84 C30 62 28 40 44 34 C54 30 60 40 60 44 C60 40 66 30 76 34 C92 40 90 62 60 84Z" fill="none" stroke="${f}" stroke-width="5"/></svg>`), `${120 * z}px ${120 * z}px`],
+  halftone: (f, z) => [`radial-gradient(${f} 30%, transparent 31%), radial-gradient(${f} 30%, transparent 31%)`, `${48 * z}px ${48 * z}px`, `0 0, ${24 * z}px ${24 * z}px`],
+};
+function bgOrder() {
+  const P = Object.keys(BG_PATTERNS), C2 = Object.keys(BG_PALETTES), S = [1, 1.5, 0.75];
+  const all = [];
+  for (const s of S) for (const p of P) for (const c of C2) all.push({ pattern: p, palette: c, scale: s });
+  let seed = 20261227; // fixed shuffle so the order is stable across runs
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  return all.sort((a, b) => S.indexOf(a.scale) - S.indexOf(b.scale)); // use every pattern x palette once before reusing at another scale
+}
+function pickBg(post, dir) {
+  const own = path.join(dir, "bg_theme.json");
+  if (post.reel && post.reel.bg) return post.reel.bg;
+  if (fs.existsSync(own)) return JSON.parse(fs.readFileSync(own, "utf8"));
+  const postsDir = path.join(__dirname, "..", "posts");
+  const hist = fs.readdirSync(postsDir).filter((d) => fs.existsSync(path.join(postsDir, d, "bg_theme.json"))).sort()
+    .map((d) => JSON.parse(fs.readFileSync(path.join(postsDir, d, "bg_theme.json"), "utf8")));
+  const key = (t) => `${t.pattern}|${t.palette}|${t.scale}`;
+  const used = new Set(hist.map(key));
+  const last = hist.at(-1) || {};
+  const order = bgOrder();
+  const pick = order.find((t) => !used.has(key(t)) && t.pattern !== last.pattern && t.palette !== last.palette)
+    || order.find((t) => !used.has(key(t))) || order[hist.length % order.length];
+  fs.writeFileSync(own, JSON.stringify(pick) + "\n");
+  return pick;
+}
+function bgLayer(t) {
+  const [base, fg] = BG_PALETTES[t.palette] || BG_PALETTES.sky;
+  const [img, size, pos] = (BG_PATTERNS[t.pattern] || BG_PATTERNS.dots)(fg, t.scale || 1);
+  return `<div class="bgp a" style="position:absolute;inset:-240px;background-color:${base};background-image:${img};background-size:${size};${pos ? `background-position:${pos};` : ""}animation:bgdrift VAR_T linear both"></div>`;
+}
+
 function fontCss() {
   const pre = path.join(NM, "pretendard/dist/web/static/woff2");
   return ["Regular:400", "Medium:500", "SemiBold:600", "Bold:700", "ExtraBold:800", "Black:900"].map((x) => {
@@ -354,6 +413,8 @@ async function motionReel(post, dir, tmp) {
   }
   // Mascot "하루" (scripts/mascot.py): pops in, then bobs. reel.mascot: false turns it off.
   const mas = (pose, pos, t0) => r.mascot === false ? "" : `<div class="mas a" style="${pos};animation:mpop .45s ${t0.toFixed(2)}s both"><img class="a" src="${fileUrl(path.join(MASCOT, pose + ".svg"))}" style="animation:bob 1.6s ${(t0 + 0.45).toFixed(2)}s infinite ease-in-out"></div>`;
+  const bgt = pickBg(post, dir);
+  console.log(`reel bg: ${bgt.pattern} / ${bgt.palette} / x${bgt.scale}`);
   const it = post.items || [];
   const pf = photoFile(dir, post.cover.photo, post.cover.bg);
   const vis = [[0, 0, a1, a1 + 0.25], [a1, a1 + 0.25, a2, a2 + 0.25], [a2, a2 + 0.25, T, T]].map(([a, b, c, d], i) =>
@@ -392,6 +453,7 @@ async function motionReel(post, dir, tmp) {
     @keyframes nudge{0%{transform:translateY(-14px) rotate(-1deg)}60%{transform:translateY(4px)}100%{transform:none}}
     @keyframes up{0%{opacity:0;transform:translateY(50px)}100%{opacity:1;transform:none}}
     @keyframes bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @keyframes bgdrift{from{transform:translate(0,0)}to{transform:translate(-120px,-160px)}}
     @keyframes kw{0%{opacity:0;transform:translateY(18px) scale(1.25)}60%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:none}}
     @keyframes mpop{0%{opacity:0;transform:translateY(80px) scale(.6) rotate(-8deg)}60%{opacity:1;transform:translateY(-10px) scale(1.05)}100%{opacity:1;transform:none}}
     @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-14px) rotate(2deg)}}
@@ -400,6 +462,7 @@ async function motionReel(post, dir, tmp) {
     .mas img{display:block;width:100%}
     ${vis}
   </style><div class="stage">
+    ${bgLayer(bgt).replace("VAR_T", T + "s")}
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
     <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
       ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zin 1.6s cubic-bezier(.2,.7,.3,1) both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}

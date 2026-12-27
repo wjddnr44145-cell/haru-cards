@@ -30,6 +30,29 @@ const rich = (s) => esc(s)
   .replace(/\n/g, "<br>");
 const plain = (s) => String(s ?? "").replace(/\*\*|__|\*/g, "");
 const fileUrl = (p) => "file://" + p.split(path.sep).map(encodeURIComponent).join("/");
+// Kinetic captions (12/27): split rich() HTML into words that pop one by one across [start, start+span] s,
+// keeping <b> styling around each word. Words get the "kw" animation with staggered delays.
+function kinetic(html, start, span) {
+  const parts = html.split(/(<[^>]+>)/).filter((x) => x !== "");
+  const words = [];
+  const stack = [];
+  const out = [];
+  for (const p of parts) {
+    if (p.startsWith("<br")) { out.push({ br: true }); continue; }
+    if (p.startsWith("</")) { stack.pop(); continue; }
+    if (p.startsWith("<")) { stack.push(p); continue; }
+    p.split(/(\s+)/).forEach((w) => {
+      if (!w) return;
+      if (/^\s+$/.test(w)) out.push({ sp: true });
+      else { const o = { w, open: stack.slice() }; out.push(o); words.push(o); }
+    });
+  }
+  const n = Math.max(1, words.length);
+  const step = Math.max(0.06, span / n);
+  words.forEach((o, i) => (o.t = start + i * step));
+  return out.map((o) => o.br ? "<br>" : o.sp ? " " : `<span class="kw a" style="animation:kw .28s ${o.t.toFixed(2)}s both">${o.open.join("")}${o.w}${o.open.map(() => "</b>").join("")}</span>`).join("");
+}
+const MASCOT = path.join(__dirname, "..", "assets", "mascot");
 
 function fontCss() {
   const pre = path.join(NM, "pretendard/dist/web/static/woff2");
@@ -317,8 +340,10 @@ async function motionReel(post, dir, tmp) {
   const hasVoice = vf.every((f) => fs.existsSync(f));
   const dur = (f) => parseFloat(require("child_process").execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString());
   let a1 = 1.6, a2 = 6.1, T = 10, bt = [1.8, 2.9, 4.0], vAt = [];
+  let vDur = [0, 0, 0, 0, 0];
   if (hasVoice) {
     const d = vf.map(dur), g = 0.25;
+    vDur = d;
     vAt[0] = 0.3;
     a1 = Math.max(1.6, vAt[0] + d[0] + 0.15);
     let t = a1 + 0.35;
@@ -327,6 +352,8 @@ async function motionReel(post, dir, tmp) {
     vAt[4] = a2 + 0.3;
     T = Math.max(10, Math.ceil((vAt[4] + d[4] + 1.6) * 10) / 10);
   }
+  // Mascot "하루" (scripts/mascot.py): pops in, then bobs. reel.mascot: false turns it off.
+  const mas = (pose, pos, t0) => r.mascot === false ? "" : `<div class="mas a" style="${pos};animation:mpop .45s ${t0.toFixed(2)}s both"><img class="a" src="${fileUrl(path.join(MASCOT, pose + ".svg"))}" style="animation:bob 1.6s ${(t0 + 0.45).toFixed(2)}s infinite ease-in-out"></div>`;
   const it = post.items || [];
   const pf = photoFile(dir, post.cover.photo, post.cover.bg);
   const vis = [[0, 0, a1, a1 + 0.25], [a1, a1 + 0.25, a2, a2 + 0.25], [a2, a2 + 0.25, T, T]].map(([a, b, c, d], i) =>
@@ -343,7 +370,7 @@ async function motionReel(post, dir, tmp) {
     .s1 .bc{position:absolute;left:96px;right:96px;top:${pf ? 960 : 560}px;background:${pf ? C.blue : C.grey};border-radius:44px;padding:36px 52px;${pf ? "box-shadow:0 24px 50px rgba(47,107,255,.35)" : ""}}
     .s1 .bc .big{font-size:200px;${pf ? "color:#fff" : ""}}
     .s1 .q{position:absolute;left:96px;right:96px;top:${pf ? 210 : 250}px;display:flex}
-    .s1 .q span{background:#fff;color:${C.ink};border-radius:36px 36px 36px 8px;padding:26px 40px;font-size:66px;line-height:1.25;font-weight:800;letter-spacing:-.04em;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+    .s1 .q > span{background:#fff;color:${C.ink};border-radius:36px 36px 36px 8px;padding:26px 40px;font-size:66px;line-height:1.25;font-weight:800;letter-spacing:-.04em;box-shadow:0 18px 50px rgba(0,0,0,.25)}
     .s1 .q b{color:${C.red}}
     .s1 .hook{position:absolute;left:96px;right:96px;top:${pf ? 1270 : 960}px;font-size:84px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
     .s2 .k,.s3 .k{position:absolute;left:96px;top:300px;font-size:44px}
@@ -365,22 +392,31 @@ async function motionReel(post, dir, tmp) {
     @keyframes nudge{0%{transform:translateY(-14px) rotate(-1deg)}60%{transform:translateY(4px)}100%{transform:none}}
     @keyframes up{0%{opacity:0;transform:translateY(50px)}100%{opacity:1;transform:none}}
     @keyframes bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @keyframes kw{0%{opacity:0;transform:translateY(18px) scale(1.25)}60%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:none}}
+    @keyframes mpop{0%{opacity:0;transform:translateY(80px) scale(.6) rotate(-8deg)}60%{opacity:1;transform:translateY(-10px) scale(1.05)}100%{opacity:1;transform:none}}
+    @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-14px) rotate(2deg)}}
+    .kw{display:inline-block}
+    .mas{position:absolute;z-index:5;filter:drop-shadow(0 18px 24px rgba(20,23,31,.18))}
+    .mas img{display:block;width:100%}
     ${vis}
   </style><div class="stage">
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
     <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
       ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zin 1.6s cubic-bezier(.2,.7,.3,1) both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}
-      ${r.question ? `<div class="q a" style="animation:pop .4s .15s both"><span>${rich(r.question).replace(/class="hl"/g, "")}</span></div>` : ""}
-      <div class="bc a" style="animation:slam .4s .35s both"><div class="big a" style="animation:throb .5s 1s 1 both">${esc(r.big)}</div></div>
-      <div class="hook a" style="animation:up .35s .7s both">${rich(r.hook)}</div></div>
+      ${r.question ? `<div class="q a" style="animation:pop .3s .05s both"><span>${kinetic(rich(r.question).replace(/class="hl"/g, ""), 0.1, hasVoice ? Math.min(vDur[0] * 0.85, 2.2) : 0.9)}</span></div>` : ""}
+      <div class="bc a" style="animation:slam .35s .05s both"><div class="big a" style="animation:throb .5s 1s 1 both">${esc(r.big)}</div></div>
+      <div class="hook a" style="animation:up .35s .5s both">${rich(r.hook)}</div>
+      ${mas(post.cover && post.cover.tone === "warn" ? "warn" : "surprise", "right:24px;top:" + (pf ? 600 : 1500) + "px;width:300px", 0.25)}</div>
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s ${(a1 + 0.05).toFixed(2)}s both">핵심만 세 줄</div>
-      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .45s ${bt[k].toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${rich(b)}</div></div>`).join("")}</div></div>
+      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .3s ${bt[k].toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${kinetic(rich(b), bt[k] + 0.12, hasVoice ? Math.min(vDur[k + 1] * 0.8, 2.4) : 0.6)}</div></div>`).join("")}</div>
+      ${mas("normal", "right:30px;top:190px;width:290px", a1 + 0.15)}</div>
     <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s ${(a2 + 0.05).toFixed(2)}s both">${esc(r.money_label || "그래서 내 돈은?")}</div>
-      <div class="money a" style="animation:up .4s ${(a2 + 0.2).toFixed(2)}s both">${rich(r.money)}</div>
+      <div class="money a" style="animation:up .3s ${(a2 + 0.2).toFixed(2)}s both">${kinetic(rich(r.money), a2 + 0.3, hasVoice ? Math.min(vDur[4] * 0.6, 1.8) : 0.8)}</div>
       ${post.take_short ? `<div class="tip a" style="animation:up .4s ${(a2 + 0.8).toFixed(2)}s both">${esc(plain(post.take_short))}</div>` : ""}
-      <div class="btn p a" style="animation:up .4s ${(a2 + 1.3).toFixed(2)}s both">${cta}</div></div>
+      <div class="btn p a" style="animation:up .4s ${(a2 + 1.3).toFixed(2)}s both">${cta}</div>
+      ${mas("thumbs", "right:40px;top:1110px;width:300px", a2 + 0.9)}</div>
   </div>`;
   const browser = await chromium.launch({ args: ["--allow-file-access-from-files"] });
   const page = await browser.newPage({ viewport: { width: W, height: SH }, deviceScaleFactor: 1 });

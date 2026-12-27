@@ -1,68 +1,101 @@
 #!/usr/bin/env python3
 """Draw the 하루카드 mascot "하루" (original character, code-drawn SVG) in four poses.
 
-usage: python3 scripts/mascot.py   -> assets/mascot/{normal,surprise,warn,thumbs}.svg (thumbs = check badge)
+usage: python3 scripts/mascot.py   -> assets/mascot/{normal,surprise,warn,thumbs}.svg
 
-A blue rounded card with a folded corner (the brand: 하루카드 = a daily card), big eyes,
-pink cheeks and stubby arms. Same body in every pose so the account has one face;
-only eyes, brows, mouth and arms change. Reused by scripts/render.cjs in every reel.
+12/27 v2 (user request: animal, cuter, more refined): a chibi ginger cat with a cream muzzle,
+forehead stripes and a brand-blue neckerchief. Same body in every pose so the account has
+one face; only eyes, brows, mouth, arms and the held sign change. Used by scripts/render.cjs.
+Poses: normal (points), surprise (paws up), warn (holds a red "!" sign), thumbs (holds a green check).
 """
 import os
 
-BLUE, DEEP, INK, PINK, RED, YEL = "#2F6BFF", "#1D4FD8", "#14171F", "#FF8FA3", "#FF3B4E", "#FFC83D"
+FUR, FUR2, CREAM, PINK, INK = "#F5A65B", "#E58A3E", "#FFF4E6", "#FF9EB0", "#1F2430"
+BLUE, DEEP, RED, GREEN = "#2F6BFF", "#1D4FD8", "#FF3B4E", "#1DB954"
+L, R = (126, 252), (234, 252)  # shoulders
 
-def body(extra_arms=""):
+
+def arm(sx, sy, ex, ey, cx=None, cy=None):
+    cx = (sx + ex) / 2 if cx is None else cx
+    cy = (sy + ey) / 2 if cy is None else cy
+    return (f'<path d="M{sx} {sy} Q{cx} {cy} {ex} {ey}" stroke="{FUR}" stroke-width="24" fill="none" stroke-linecap="round"/>'
+            f'<circle cx="{ex}" cy="{ey}" r="14" fill="{CREAM}"/>')
+
+
+def figure(arms_back, arms_front, held=""):
     return f'''
-  <ellipse cx="150" cy="322" rx="92" ry="12" fill="#000" opacity=".12"/>
-  <rect x="96" y="286" width="40" height="30" rx="14" fill="{DEEP}"/>
-  <rect x="164" y="286" width="40" height="30" rx="14" fill="{DEEP}"/>
-  {extra_arms}
-  <rect x="38" y="46" width="224" height="250" rx="70" fill="{BLUE}"/>
-  <path d="M206 46 h-16 a0 0 0 0 0 0 0 L262 118 v-2 a70 70 0 0 0 -56 -70z" fill="{DEEP}" opacity=".0"/>
-  <path d="M212 46 Q262 50 262 104 L262 112 L212 62 Z" fill="#fff" opacity=".9"/>
-  <path d="M212 46 L212 62 L262 112 L246 112 Q212 112 212 78 Z" fill="#9DB8FF"/>
-  <circle cx="82" cy="196" r="17" fill="{PINK}" opacity=".85"/>
-  <circle cx="218" cy="196" r="17" fill="{PINK}" opacity=".85"/>'''
+  <ellipse cx="180" cy="328" rx="96" ry="11" fill="#000" opacity=".10"/>
+  <path d="M236 292 Q296 300 292 236 Q290 214 274 220" stroke="{FUR}" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <path d="M286 232 Q291 222 278 220" stroke="{FUR2}" stroke-width="20" fill="none" stroke-linecap="round"/>
+  {arms_back}
+  <ellipse cx="180" cy="268" rx="68" ry="56" fill="{FUR}"/>
+  <ellipse cx="180" cy="280" rx="40" ry="34" fill="{CREAM}"/>
+  <ellipse cx="152" cy="318" rx="22" ry="12" fill="{FUR2}"/>
+  <ellipse cx="208" cy="318" rx="22" ry="12" fill="{FUR2}"/>
+  <path d="M84 108 L92 30 Q96 22 104 28 L150 68 Z" fill="{FUR}"/>
+  <path d="M276 108 L268 30 Q264 22 256 28 L210 68 Z" fill="{FUR}"/>
+  <path d="M98 92 L103 46 L136 72 Z" fill="{PINK}" opacity=".8"/>
+  <path d="M262 92 L257 46 L224 72 Z" fill="{PINK}" opacity=".8"/>
+  <ellipse cx="180" cy="148" rx="110" ry="92" fill="{FUR}"/>
+  <path d="M170 64 Q172 80 170 92" stroke="{FUR2}" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M152 70 Q156 82 155 92" stroke="{FUR2}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M190 64 Q188 80 190 92" stroke="{FUR2}" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M208 70 Q204 82 205 92" stroke="{FUR2}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <ellipse cx="180" cy="190" rx="46" ry="32" fill="{CREAM}"/>
+  <ellipse cx="124" cy="186" rx="16" ry="10" fill="{PINK}" opacity=".45"/>
+  <ellipse cx="236" cy="186" rx="16" ry="10" fill="{PINK}" opacity=".45"/>
+  <g stroke="#C98446" stroke-width="3" stroke-linecap="round" opacity=".7">
+    <path d="M138 188 L98 182"/><path d="M138 196 L100 200"/><path d="M222 188 L262 182"/><path d="M222 196 L260 200"/></g>
+  <path d="M172 176 Q180 170 188 176 Q186 184 180 186 Q174 184 172 176 Z" fill="#FF7A8A"/>
+  <path d="M110 232 Q180 262 250 232 L246 250 Q180 280 114 250 Z" fill="{BLUE}"/>
+  <path d="M196 254 L232 258 L212 290 Z" fill="{DEEP}"/>
+  <rect x="166" y="246" width="28" height="20" rx="5" fill="#fff"/><rect x="171" y="252" width="18" height="3" rx="1.5" fill="{BLUE}"/><rect x="171" y="258" width="11" height="3" rx="1.5" fill="{BLUE}"/>
+  {arms_front}
+  {held}'''
+
 
 def eyes(kind):
     if kind == "wide":
-        return f'''<ellipse cx="108" cy="150" rx="30" ry="36" fill="#fff"/><ellipse cx="192" cy="150" rx="30" ry="36" fill="#fff"/>
-  <circle cx="108" cy="152" r="15" fill="{INK}"/><circle cx="192" cy="152" r="15" fill="{INK}"/>
-  <circle cx="114" cy="144" r="5" fill="#fff"/><circle cx="198" cy="144" r="5" fill="#fff"/>'''
+        return (f'<circle cx="134" cy="146" r="24" fill="#fff"/><circle cx="226" cy="146" r="24" fill="#fff"/>'
+                f'<circle cx="134" cy="148" r="11" fill="{INK}"/><circle cx="226" cy="148" r="11" fill="{INK}"/>'
+                f'<circle cx="138" cy="143" r="4" fill="#fff"/><circle cx="230" cy="143" r="4" fill="#fff"/>')
     if kind == "wink":
-        return f'''<ellipse cx="108" cy="152" rx="27" ry="31" fill="#fff"/><circle cx="110" cy="156" r="15" fill="{INK}"/><circle cx="116" cy="148" r="5" fill="#fff"/>
-  <path d="M168 156 Q192 138 216 156" stroke="{INK}" stroke-width="9" fill="none" stroke-linecap="round"/>'''
-    return f'''<ellipse cx="108" cy="152" rx="27" ry="31" fill="#fff"/><ellipse cx="192" cy="152" rx="27" ry="31" fill="#fff"/>
-  <circle cx="111" cy="157" r="15" fill="{INK}"/><circle cx="195" cy="157" r="15" fill="{INK}"/>
-  <circle cx="117" cy="149" r="5" fill="#fff"/><circle cx="201" cy="149" r="5" fill="#fff"/>'''
+        return (f'<ellipse cx="134" cy="148" rx="14" ry="17" fill="{INK}"/><circle cx="139" cy="141" r="5" fill="#fff"/>'
+                f'<path d="M210 150 Q226 134 242 150" stroke="{INK}" stroke-width="7" fill="none" stroke-linecap="round"/>')
+    return (f'<ellipse cx="134" cy="148" rx="14" ry="17" fill="{INK}"/><ellipse cx="226" cy="148" rx="14" ry="17" fill="{INK}"/>'
+            f'<circle cx="139" cy="141" r="5" fill="#fff"/><circle cx="231" cy="141" r="5" fill="#fff"/>'
+            f'<circle cx="130" cy="155" r="2.5" fill="#fff"/><circle cx="222" cy="155" r="2.5" fill="#fff"/>')
 
-ARM_L_DOWN = f'<path d="M48 200 Q18 222 26 254" stroke="{BLUE}" stroke-width="24" fill="none" stroke-linecap="round"/>'
-ARM_R_DOWN = f'<path d="M252 200 Q282 222 274 254" stroke="{BLUE}" stroke-width="24" fill="none" stroke-linecap="round"/>'
+
+CAT_MOUTH = f'<path d="M166 194 Q173 203 180 194 Q187 203 194 194" stroke="{INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
 
 POSES = {
-    # pointing to the side (explaining)
-    "normal": (body(ARM_L_DOWN + f'<path d="M252 196 Q286 186 296 160" stroke="{BLUE}" stroke-width="24" fill="none" stroke-linecap="round"/>'),
-               eyes("open") + f'<path d="M124 214 Q150 240 176 214" stroke="{INK}" stroke-width="9" fill="none" stroke-linecap="round"/>'),
-    # both arms up, round mouth
-    "surprise": (body(f'<path d="M48 180 Q14 150 22 112" stroke="{BLUE}" stroke-width="24" fill="none" stroke-linecap="round"/><path d="M252 180 Q286 150 278 112" stroke="{BLUE}" stroke-width="24" fill="none" stroke-linecap="round"/>'),
-                 eyes("wide") + f'<path d="M84 104 Q108 88 130 100" stroke="{INK}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M170 100 Q192 88 216 104" stroke="{INK}" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="150" cy="228" rx="17" ry="21" fill="{INK}"/><ellipse cx="150" cy="236" rx="10" ry="8" fill="{RED}"/>'),
-    # raised arm holding a red "!" sign
-    "warn": (body(ARM_L_DOWN + f'<path d="M252 190 Q282 170 280 120" stroke="{BLUE}" stroke-width="24" fill="none" stroke-linecap="round"/>'
-                  f'<g transform="rotate(10 282 70)"><rect x="248" y="30" width="68" height="82" rx="18" fill="{RED}"/><rect x="276" y="44" width="12" height="36" rx="6" fill="#fff"/><circle cx="282" cy="94" r="7" fill="#fff"/></g>'),
-             eyes("open") + f'<path d="M80 112 L130 124" stroke="{INK}" stroke-width="9" stroke-linecap="round"/><path d="M220 112 L170 124" stroke="{INK}" stroke-width="9" stroke-linecap="round"/><path d="M126 228 Q150 212 174 228" stroke="{INK}" stroke-width="9" fill="none" stroke-linecap="round"/>'),
-    # holding a green check badge + wink (the "do this" pose)
-    "thumbs": (body(ARM_L_DOWN + f'<path d="M252 196 Q284 190 286 150" stroke="{BLUE}" stroke-width="24" fill="none" stroke-linecap="round"/>'
-                    f'<circle cx="288" cy="104" r="40" fill="#1DB954"/><path d="M268 104 L282 118 L308 90" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
-               eyes("wink") + f'<path d="M118 208 Q150 250 182 208 Z" fill="{INK}"/><path d="M134 226 Q150 240 166 226 Z" fill="{RED}"/>'),
+    "normal": (figure(arm(*L, 104, 294, 104, 270), arm(*R, 300, 206, 286, 252)),
+               eyes("open") + CAT_MOUTH),
+    "surprise": (figure(arm(*L, 78, 214, 84, 252) + arm(*R, 282, 214, 276, 252), ""),
+                 eyes("wide") + f'<path d="M110 112 Q132 100 152 110" stroke="{INK}" stroke-width="6" fill="none" stroke-linecap="round"/>'
+                 f'<path d="M208 110 Q228 100 250 112" stroke="{INK}" stroke-width="6" fill="none" stroke-linecap="round"/>'
+                 f'<ellipse cx="180" cy="203" rx="9" ry="11" fill="{INK}"/>'),
+    "warn": (figure(arm(*L, 104, 294, 104, 270), arm(*R, 306, 178, 296, 236),
+                    f'<g transform="rotate(8 312 120)"><rect x="278" y="76" width="68" height="84" rx="18" fill="{RED}"/>'
+                    f'<rect x="306" y="90" width="12" height="36" rx="6" fill="#fff"/><circle cx="312" cy="140" r="7" fill="#fff"/></g>'),
+             eyes("open") + f'<path d="M112 120 L152 130" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>'
+             f'<path d="M248 120 L208 130" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>'
+             f'<path d="M168 204 Q180 196 192 204" stroke="{INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/>'),
+    "thumbs": (figure(arm(*L, 104, 294, 104, 270), arm(*R, 304, 186, 294, 240),
+                      f'<circle cx="312" cy="138" r="40" fill="{GREEN}"/><path d="M292 138 L306 152 L332 124" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+               eyes("wink") + f'<path d="M164 194 Q180 218 196 194 Z" fill="{INK}"/><path d="M172 204 Q180 214 188 204 Z" fill="#FF7A8A"/>'),
 }
+
 
 def main():
     out = os.path.join(os.path.dirname(__file__), "..", "assets", "mascot")
     os.makedirs(out, exist_ok=True)
     for name, (b, face) in POSES.items():
-        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 360 340" width="360" height="340">{b}\n  {face}\n</svg>\n'
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 0 340 340" width="340" height="340">{b}\n  {face}\n</svg>\n'
         open(os.path.join(out, f"{name}.svg"), "w").write(svg)
         print("wrote", name)
+
 
 if __name__ == "__main__":
     main()

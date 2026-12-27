@@ -251,8 +251,8 @@ python3 scripts/fetch_article.py <n.news.naver.com/article/... URL> ...
 10. 댓글 반응(`first_comment`의 답)에서 다음 주제 힌트를 얻는다 — 반응 좋은 주제는 시리즈로 이어 간다.
 
 ## 3-F. 릴스 마스코트 「하루」 + 단어 단위 자막 (12/27 사용자 요청)
-- **마스코트 「하루」**: 접힌 모서리가 있는 파란 카드 모양 캐릭터(우리가 코드로 직접 그린 오리지널, `scripts/mascot.py` → `assets/mascot/*.svg`).
-  모든 릴스에 렌더러가 자동으로 넣는다. 장면 1: `cover.tone: "warn"`이면 `warn`(빨간 느낌표), 아니면 `surprise`. 장면 2: `normal`(가리키기). 장면 3: `thumbs`(초록 체크).
+- **마스코트 「하루」**: 파란 스카프(하루카드 배지)를 맨 주황 치즈 고양이(12/27 사용자 선택: 동물·더 귀엽고 세련되게). 우리가 코드로 직접 그린 오리지널이다(`scripts/mascot.py` → `assets/mascot/*.svg`).
+  모든 릴스에 렌더러가 자동으로 넣는다. 장면 1: `cover.tone: "warn"`이면 `warn`(빨간 느낌표), 아니면 `surprise`. 장면 2: `normal`(손 흔들기). 장면 3: `thumbs`(윙크 + 초록 체크).
   튀어나온 뒤 살짝 흔들린다. 빼고 싶은 게시물만 `reel.mascot: false`.
   표정을 바꾸거나 새 포즈를 추가하면 `scripts/mascot.py`를 고치고 다시 실행한다. 계정 얼굴이므로 **몸 모양·색은 바꾸지 않는다**.
 - **단어 단위 자막(키네틱)**: 첫 화면 말풍선(`reel.question`), 핵심 3줄(`beats`), 마지막 행동 줄(`money`)의 단어가 음성에 맞춰 하나씩 튀어나온다.

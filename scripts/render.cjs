@@ -58,11 +58,11 @@ const MASCOT = path.join(__dirname, "..", "assets", "mascot");
 // 16 patterns x 12 pastel palettes x 3 scales = 576 combos. Each post gets the first unused combo in a
 // fixed shuffled order (history = posts/*/bg_theme.json), never sharing pattern or palette with the
 // previous post. Re-rendering a post reuses its own bg_theme.json. post.reel.bg = {pattern, palette, scale} overrides.
-const svgUri = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+const svgUri = (svg) => `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}')`; // single quotes: lives inside a style="..." attribute
 const BG_PALETTES = {
   cream: ["#FFF8EC", "#F6DDB4"], mint: ["#EAFBF3", "#B9E8D2"], sky: ["#EEF4FF", "#C9DAFF"], lavender: ["#F5F0FF", "#D9CCFF"],
   peach: ["#FFF1EA", "#FFCDB8"], lemon: ["#FFFCE3", "#F3E58A"], rose: ["#FFF0F4", "#FFC8D6"], sage: ["#F2F7ED", "#CFE2BD"],
-  ice: ["#EEFBFD", "#BDEAF2"], sand: ["#F9F4EC", "#E4D3BB"], mist: ["#F3F4F9", "#D5D8E8"], apricot: ["#FFF6E8", "#FFD6A0"],
+  ice: ["#EEFBFD", "#BDEAF2"], sand: ["#F9F4EC", "#E4D3BB"], mist: ["#F3F4F9", "#C8CDE2"], apricot: ["#FFF6E8", "#FFD6A0"],
 };
 const BG_PATTERNS = {
   dots: (f, z) => [`radial-gradient(${f} 22%, transparent 23%)`, `${64 * z}px ${64 * z}px`],
@@ -73,13 +73,13 @@ const BG_PATTERNS = {
   sunburst: (f, z) => [`repeating-conic-gradient(from 0deg at 50% 105%, ${f} 0 ${4 * z}deg, transparent ${4 * z}deg ${12 * z}deg)`, "auto"],
   rings: (f, z) => [`repeating-radial-gradient(circle at 85% 15%, ${f} 0 ${6 * z}px, transparent ${6 * z}px ${42 * z}px)`, "auto"],
   blobs: (f, z) => [`radial-gradient(circle at 12% 18%, ${f} 0 ${240 * z}px, transparent ${242 * z}px), radial-gradient(circle at 92% 55%, ${f} 0 ${300 * z}px, transparent ${302 * z}px), radial-gradient(circle at 20% 95%, ${f} 0 ${200 * z}px, transparent ${202 * z}px)`, "auto"],
-  waves: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60"><path d="M0 30 Q40 6 80 30 T160 30" stroke="${f}" stroke-width="5" fill="none"/></svg>`), `${160 * z}px ${60 * z}px`],
-  zigzag: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="48"><polyline points="0,36 20,12 40,36 60,12 80,36" stroke="${f}" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>`), `${80 * z}px ${48 * z}px`],
+  waves: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60"><path d="M0 30 Q40 6 80 30 T160 30" stroke="${f}" stroke-width="8" fill="none"/></svg>`), `${160 * z}px ${60 * z}px`],
+  zigzag: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="48"><polyline points="0,36 20,12 40,36 60,12 80,36" stroke="${f}" stroke-width="8" fill="none" stroke-linejoin="round"/></svg>`), `${80 * z}px ${48 * z}px`],
   plus: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><path d="M45 30v30M30 45h30" stroke="${f}" stroke-width="7" stroke-linecap="round"/></svg>`), `${90 * z}px ${90 * z}px`],
-  triangles: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="110" height="96"><path d="M55 22 L80 66 L30 66 Z" fill="none" stroke="${f}" stroke-width="5" stroke-linejoin="round"/></svg>`), `${110 * z}px ${96 * z}px`],
+  triangles: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="110" height="96"><path d="M55 22 L80 66 L30 66 Z" fill="none" stroke="${f}" stroke-width="8" stroke-linejoin="round"/></svg>`), `${110 * z}px ${96 * z}px`],
   confetti: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect x="14" y="26" width="44" height="16" rx="8" fill="${f}" transform="rotate(30 36 34)"/><circle cx="140" cy="40" r="13" fill="${f}"/><rect x="104" y="128" width="44" height="16" rx="8" fill="${f}" transform="rotate(-40 126 136)"/><circle cx="50" cy="150" r="10" fill="${f}"/><path d="M168 92 l14 24 l-28 0 z" fill="${f}"/></svg>`), `${200 * z}px ${200 * z}px`],
   sparkle: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><path d="M40 20 Q44 40 60 44 Q44 48 40 68 Q36 48 20 44 Q36 40 40 20Z" fill="${f}"/><path d="M110 90 Q112 100 120 102 Q112 104 110 114 Q108 104 100 102 Q108 100 110 90Z" fill="${f}"/></svg>`), `${140 * z}px ${140 * z}px`],
-  hearts: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><path d="M60 84 C30 62 28 40 44 34 C54 30 60 40 60 44 C60 40 66 30 76 34 C92 40 90 62 60 84Z" fill="none" stroke="${f}" stroke-width="5"/></svg>`), `${120 * z}px ${120 * z}px`],
+  hearts: (f, z) => [svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><path d="M60 84 C30 62 28 40 44 34 C54 30 60 40 60 44 C60 40 66 30 76 34 C92 40 90 62 60 84Z" fill="${f}"/></svg>`), `${120 * z}px ${120 * z}px`],
   halftone: (f, z) => [`radial-gradient(${f} 30%, transparent 31%), radial-gradient(${f} 30%, transparent 31%)`, `${48 * z}px ${48 * z}px`, `0 0, ${24 * z}px ${24 * z}px`],
 };
 function bgOrder() {

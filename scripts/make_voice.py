@@ -34,7 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("post_dir")
     ap.add_argument("--voice", default="ko-KR-SunHiNeural")
-    ap.add_argument("--rate", default="+20%")
+    ap.add_argument("--rate", default="+30%")  # 12/28: faster, shorter reels
     a = ap.parse_args()
     post = json.load(open(os.path.join(a.post_dir, "post.json"), encoding="utf-8"))
     lines = (post.get("reel") or {}).get("voice") or []

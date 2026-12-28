@@ -401,7 +401,7 @@ async function motionReel(post, dir, tmp) {
   let a1 = 1.6, a2 = 6.1, T = 10, bt = [1.8, 2.9, 4.0], vAt = [];
   let vDur = [0, 0, 0, 0, 0];
   if (hasVoice) {
-    const d = vf.map(dur), g = 0.25;
+    const d = vf.map(dur), g = 0.12; // 12/28: tighter gaps, shorter reel (avg watch ~1.5 s of ~23 s)
     vDur = d;
     vAt[0] = 0.3;
     a1 = Math.max(1.6, vAt[0] + d[0] + 0.15);
@@ -409,7 +409,7 @@ async function motionReel(post, dir, tmp) {
     for (let k = 0; k < 3; k++) { vAt[k + 1] = t; bt[k] = t - 0.1; t += d[k + 1] + g; }
     a2 = t + 0.05;
     vAt[4] = a2 + 0.3;
-    T = Math.max(10, Math.ceil((vAt[4] + d[4] + 1.6) * 10) / 10);
+    T = Math.max(10, Math.ceil((vAt[4] + d[4] + 1.0) * 10) / 10);
   }
   // Mascot "하루" (scripts/mascot.py): pops in, then bobs. reel.mascot: false turns it off.
   const mas = (pose, pos, t0) => r.mascot === false ? "" : `<div class="mas a" style="${pos};animation:mpop .45s ${t0.toFixed(2)}s both"><img class="a" src="${fileUrl(path.join(MASCOT, pose + ".svg"))}" style="animation:bob 1.6s ${(t0 + 0.45).toFixed(2)}s infinite ease-in-out"></div>`;

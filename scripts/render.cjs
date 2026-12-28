@@ -407,7 +407,7 @@ async function motionReel(post, dir, tmp) {
     a1 = Math.max(1.6, vAt[0] + d[0] + 0.15);
     let t = a1 + 0.35;
     for (let k = 0; k < 3; k++) { vAt[k + 1] = t; bt[k] = t - 0.1; t += d[k + 1] + g; }
-    a2 = t + 0.05;
+    a2 = t + 0.45; // hold the full 3-line list a moment before scene 3 (12/29)
     vAt[4] = a2 + 0.3;
     T = Math.max(10, Math.ceil((vAt[4] + d[4] + 1.0) * 10) / 10);
   }
@@ -466,13 +466,13 @@ async function motionReel(post, dir, tmp) {
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
     <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
       ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zin 1.6s cubic-bezier(.2,.7,.3,1) both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}
-      ${r.question ? `<div class="q a" style="animation:pop .3s .05s both"><span>${kinetic(rich(r.question).replace(/class="hl"/g, ""), 0.1, hasVoice ? Math.min(vDur[0] * 0.85, 2.2) : 0.9)}</span></div>` : ""}
+      ${r.question ? `<div class="q a" style="animation:pop .3s .05s both"><span>${kinetic(rich(r.question).replace(/class="hl"/g, ""), 0.1, hasVoice ? Math.min(vDur[0] * 0.6, 1.6) : 0.9)}</span></div>` : ""}
       <div class="bc a" style="animation:slam .35s .05s both"><div class="big a" style="animation:throb .5s 1s 1 both">${esc(r.big)}</div></div>
       <div class="hook a" style="animation:up .35s .5s both">${rich(r.hook)}</div>
       ${mas(post.cover && post.cover.tone === "warn" ? "warn" : "surprise", "right:24px;top:" + (pf ? 600 : 1500) + "px;width:300px", 0.25)}</div>
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s ${(a1 + 0.05).toFixed(2)}s both">핵심만 세 줄</div>
-      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .3s ${bt[k].toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${kinetic(rich(b), bt[k] + 0.12, hasVoice ? Math.min(vDur[k + 1] * 0.8, 2.4) : 0.6)}</div></div>`).join("")}</div>
+      <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .3s ${bt[k].toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${kinetic(rich(b), bt[k] + 0.12, hasVoice ? Math.min(vDur[k + 1] * 0.5, 1.4) : 0.6)}</div></div>`).join("")}</div>
       ${mas("normal", "right:30px;top:190px;width:290px", a1 + 0.15)}</div>
     <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s ${(a2 + 0.05).toFixed(2)}s both">${esc(r.money_label || "그래서 내 돈은?")}</div>

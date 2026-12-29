@@ -431,7 +431,7 @@ async function motionReel(post, dir, tmp) {
     .s1 .bc{position:absolute;left:96px;right:96px;top:${pf ? 960 : 560}px;background:${pf ? C.blue : C.grey};border-radius:44px;padding:36px 52px;${pf ? "box-shadow:0 24px 50px rgba(47,107,255,.35)" : ""}}
     .s1 .bc .big{font-size:200px;${pf ? "color:#fff" : ""}}
     .s1 .q{position:absolute;left:96px;right:96px;top:${pf ? 210 : 250}px;display:flex}
-    .s1 .q > span{background:#fff;color:${C.ink};border-radius:36px 36px 36px 8px;padding:26px 40px;font-size:66px;line-height:1.25;font-weight:800;letter-spacing:-.04em;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+    .s1 .q > span{background:#fff;color:${C.ink};border-radius:36px 36px 36px 8px;padding:26px 40px;font-size:76px;line-height:1.22;font-weight:900;letter-spacing:-.045em;box-shadow:0 18px 50px rgba(0,0,0,.25)}
     .s1 .q b{color:${C.red}}
     .s1 .hook{position:absolute;left:96px;right:96px;top:${pf ? 1270 : 960}px;font-size:84px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
     .s2 .k,.s3 .k{position:absolute;left:96px;top:300px;font-size:44px}
@@ -466,9 +466,9 @@ async function motionReel(post, dir, tmp) {
     <div class="prog a" style="animation:bar ${T}s linear both"></div>
     <div class="sc s1 a" style="animation:vis1 ${T}s linear both">
       ${pf ? `<div class="pw"><div class="ph a" style="background-image:url(${fileUrl(path.join(dir, pf))});animation:zin 1.6s cubic-bezier(.2,.7,.3,1) both"></div></div>` : ""}${pf ? head.replace('class="hd"', 'class="hd wh"') : head}
-      ${r.question ? `<div class="q a" style="animation:pop .3s .05s both"><span>${kinetic(rich(r.question).replace(/class="hl"/g, ""), 0.1, hasVoice ? Math.min(vDur[0] * 0.6, 1.6) : 0.9)}</span></div>` : ""}
-      <div class="bc a" style="animation:slam .35s .05s both"><div class="big a" style="animation:throb .5s 1s 1 both">${esc(r.big)}</div></div>
-      <div class="hook a" style="animation:up .35s .5s both">${rich(r.hook)}</div>
+      ${r.question ? `<div class="q a" style="animation:settle .3s 0s both"><span>${rich(r.question).replace(/class="hl"/g, "")}</span></div>` : ""}
+      <div class="bc a" style="animation:settle .3s 0s both"><div class="big a" style="animation:throb .5s 1s 1 both">${esc(r.big)}</div></div>
+      <div class="hook a" style="animation:up .3s .25s both">${rich(r.hook)}</div>
       ${mas(post.cover && post.cover.tone === "warn" ? "warn" : "surprise", "right:24px;top:" + (pf ? 600 : 1500) + "px;width:300px", 0.25)}</div>
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s ${(a1 + 0.05).toFixed(2)}s both">핵심만 세 줄</div>

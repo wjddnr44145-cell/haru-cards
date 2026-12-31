@@ -403,7 +403,7 @@ async function motionReel(post, dir, tmp) {
   if (hasVoice) {
     const d = vf.map(dur), g = 0.25; // 12/30: back to the 12/28-morning pacing (15 s reels coincided with reach collapse)
     vDur = d;
-    vAt[0] = 0.3;
+    vAt[0] = 0.0; // 12/31: voice from the very first frame (avg watch ~1.1 s)
     a1 = Math.max(1.6, vAt[0] + d[0] + 0.15);
     let t = a1 + 0.35;
     for (let k = 0; k < 3; k++) { vAt[k + 1] = t; bt[k] = t - 0.1; t += d[k + 1] + g; }
@@ -516,10 +516,10 @@ async function motionReel(post, dir, tmp) {
   const music = pickMusic(post, dir);
   if (music) { args.push("-stream_loop", "-1", "-i", music); console.log(`reel music: ${path.basename(music)}`); }
   else args.push("-f", "lavfi", "-t", String(T), "-i", "anullsrc=r=44100:cl=stereo");
-  let fc = `[1:a]atrim=0:${T},afade=t=in:d=0.3,afade=t=out:st=${T - 1.5}:d=1.5,volume=${hasVoice ? 0.22 : 0.85}[m]`;
+  let fc = `[1:a]atrim=0:${T},afade=t=out:st=${T - 1.5}:d=1.5,volume=${hasVoice ? 0.22 : 0.85}[m]`;
   if (hasVoice) {
     vf.forEach((f) => args.push("-i", f));
-    vf.forEach((_, i) => { fc += `;[${i + 2}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(vAt[i] * 1000)}|${Math.round(vAt[i] * 1000)},volume=1.6[v${i}]`; });
+    vf.forEach((_, i) => { fc += `;[${i + 2}:a]aresample=44100,aformat=channel_layouts=stereo,silenceremove=start_periods=1:start_threshold=-45dB,adelay=${Math.round(vAt[i] * 1000)}|${Math.round(vAt[i] * 1000)},volume=1.6[v${i}]`; });
     fc += `;[m]${vf.map((_, i) => `[v${i}]`).join("")}amix=inputs=${vf.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[a]`;
     console.log(`reel voice: ${vf.length} clips, ${T}s`);
   } else fc = fc.replace("[m]", "[a]");

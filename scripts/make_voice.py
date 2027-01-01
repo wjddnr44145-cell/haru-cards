@@ -48,6 +48,13 @@ def main():
         sys.exit("reel.voice must have 5 lines: [scene1, beat1, beat2, beat3, money]")
     ensure_edge_tts()
     voice = post.get("reel", {}).get("voice_name", a.voice)
+    # 1/1: spoken share ask at the very end (shares = 0 on every reel so far).
+    # reel.voice_cta overrides; "" turns it off.
+    cta = (post.get("reel") or {}).get("voice_cta")
+    if cta is None and post.get("share_to"):
+        cta = f"{post['share_to']}에게 보내 주세요."
+    if cta:
+        lines = list(lines) + [cta]
     for i, t in enumerate(lines):
         out = os.path.join(a.post_dir, f"voice_{i}.mp3")
         for attempt in range(3):

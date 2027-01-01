@@ -397,6 +397,10 @@ async function motionReel(post, dir, tmp) {
   // Narration (scripts/make_voice.py → voice_0..4.mp3): scenes follow the clips.
   const vf = [0, 1, 2, 3, 4].map((i) => path.join(dir, `voice_${i}.mp3`));
   const hasVoice = vf.every((f) => fs.existsSync(f));
+  // 1/1: optional spoken share ask (voice_5) right after the money line; the share button pulses with it.
+  const vCta = path.join(dir, "voice_5.mp3");
+  if (hasVoice && fs.existsSync(vCta)) vf.push(vCta);
+  let ctaAt = -1;
   const dur = (f) => parseFloat(require("child_process").execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString());
   let a1 = 1.6, a2 = 6.1, T = 10, bt = [1.8, 2.9, 4.0], vAt = [];
   let vDur = [0, 0, 0, 0, 0];
@@ -410,6 +414,7 @@ async function motionReel(post, dir, tmp) {
     a2 = t + 0.45; // hold the full 3-line list a moment before scene 3 (12/29)
     vAt[4] = a2 + 0.3;
     T = Math.max(10, Math.ceil((vAt[4] + d[4] + 1.6) * 10) / 10);
+    if (d.length > 5) { vAt[5] = vAt[4] + d[4] + 0.2; ctaAt = vAt[5]; T = Math.max(T, Math.ceil((vAt[5] + d[5] + 1.0) * 10) / 10); }
   }
   // Mascot "하루" (scripts/mascot.py): pops in, then bobs. reel.mascot: false turns it off.
   const mas = (pose, pos, t0) => r.mascot === false ? "" : `<div class="mas a" style="${pos};animation:mpop .45s ${t0.toFixed(2)}s both"><img class="a" src="${fileUrl(path.join(MASCOT, pose + ".svg"))}" style="animation:bob 1.6s ${(t0 + 0.45).toFixed(2)}s infinite ease-in-out"></div>`;
@@ -455,6 +460,7 @@ async function motionReel(post, dir, tmp) {
     @keyframes bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
     @keyframes bgdrift{from{transform:translate(0,0)}to{transform:translate(-120px,-160px)}}
     @keyframes kw{0%{opacity:0;transform:translateY(18px) scale(1.25)}60%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:none}}
+    @keyframes ctapulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08);box-shadow:0 0 0 18px rgba(47,107,255,.25)}}
     @keyframes mpop{0%{opacity:0;transform:translateY(80px) scale(.6) rotate(-8deg)}60%{opacity:1;transform:translateY(-10px) scale(1.05)}100%{opacity:1;transform:none}}
     @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-14px) rotate(2deg)}}
     .kw{display:inline-block}
@@ -478,7 +484,7 @@ async function motionReel(post, dir, tmp) {
       <div class="k a" style="animation:up .3s ${(a2 + 0.05).toFixed(2)}s both">${esc(r.money_label || "그래서 내 돈은?")}</div>
       <div class="money a" style="animation:up .3s ${(a2 + 0.2).toFixed(2)}s both">${kinetic(rich(r.money), a2 + 0.3, hasVoice ? Math.min(vDur[4] * 0.6, 1.8) : 0.8)}</div>
       ${post.take_short ? `<div class="tip a" style="animation:up .4s ${(a2 + 0.8).toFixed(2)}s both">${esc(plain(post.take_short))}</div>` : ""}
-      <div class="btn p a" style="animation:up .4s ${(a2 + 1.3).toFixed(2)}s both">${cta}</div>
+      <div class="btn p a" style="animation:up .4s ${(a2 + 1.3).toFixed(2)}s both${ctaAt > 0 ? `, ctapulse .5s ${ctaAt.toFixed(2)}s 2 ease-in-out` : ""}">${cta}</div>
       ${mas("thumbs", "right:40px;top:1110px;width:300px", a2 + 0.9)}</div>
   </div>`;
   const browser = await chromium.launch({ args: ["--allow-file-access-from-files"] });

@@ -440,10 +440,10 @@ async function motionReel(post, dir, tmp) {
     .s1 .q b{color:${C.red}}
     .s1 .hook{position:absolute;left:96px;right:96px;top:${pf ? 1270 : 960}px;font-size:84px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
     .s2 .k,.s3 .k{position:absolute;left:96px;top:300px;font-size:44px}
-    .s2 .list{position:absolute;left:96px;right:96px;top:400px}
-    .s2 .step{padding:56px 0;opacity:0}
-    .s2 .step .n{width:84px;height:84px;font-size:42px}
-    .s2 .step .t{font-size:66px;line-height:1.3;padding-top:4px}
+    .s2 .list{position:absolute;left:96px;right:96px;top:420px}
+    .s2 .step{padding:78px 0;opacity:0}
+    .s2 .step .n{width:100px;height:100px;font-size:50px}
+    .s2 .step .t{font-size:80px;line-height:1.25;padding-top:4px;letter-spacing:-.04em}
     .s3 .money{position:absolute;left:96px;right:96px;top:380px;font-size:100px;line-height:1.22;font-weight:800;letter-spacing:-.045em}
     .s3 .tip{position:absolute;left:96px;right:96px;top:900px;margin:0;font-size:52px;padding:44px 48px;border-radius:40px}
     .wh .logo,.wh .pg,.wh .logo small{color:#fff}.wh .logo i{background:#fff}.wh .logo i:after{background:${C.blue}}
@@ -479,7 +479,7 @@ async function motionReel(post, dir, tmp) {
     <div class="sc s2 a" style="animation:vis2 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s ${(a1 + 0.05).toFixed(2)}s both">핵심만 세 줄</div>
       <div class="list">${(r.beats || []).slice(0, 3).map((b, k) => `<div class="step a" style="animation:up .3s ${bt[k].toFixed(2)}s both"><div class="n">${k + 1}</div><div class="t">${kinetic(rich(b), bt[k] + 0.12, hasVoice ? Math.min(vDur[k + 1] * 0.5, 1.4) : 0.6)}</div></div>`).join("")}</div>
-      ${mas("normal", "right:30px;top:190px;width:290px", a1 + 0.15)}</div>
+      ${mas("normal", "right:40px;top:1380px;width:400px", a1 + 0.15)}</div>
     <div class="sc s3 a" style="animation:vis3 ${T}s linear both">${head}
       <div class="k a" style="animation:up .3s ${(a2 + 0.05).toFixed(2)}s both">${esc(r.money_label || "그래서 내 돈은?")}</div>
       <div class="money a" style="animation:up .3s ${(a2 + 0.2).toFixed(2)}s both">${kinetic(rich(r.money), a2 + 0.3, hasVoice ? Math.min(vDur[4] * 0.6, 1.8) : 0.8)}</div>
@@ -503,8 +503,13 @@ async function motionReel(post, dir, tmp) {
     };
     shrink(".s1 .hook", 1760, 48);
     const list = document.querySelector(".s2 .list");
-    let f = 66;
-    while (list && list.getBoundingClientRect().bottom > 1740 && f > 40) { f -= 3; list.querySelectorAll(".t").forEach((l) => (l.style.fontSize = f + "px")); }
+    // 1/2: bigger beats (80px) — each beat line shrinks until it fits on one line (min 56px)
+    document.querySelectorAll(".s2 .step .t").forEach((el) => {
+      let g = parseFloat(getComputedStyle(el).fontSize);
+      while (el.getBoundingClientRect().height > g * 1.25 * 1.4 && g > 56) { g -= 2; el.style.fontSize = g + "px"; }
+    });
+    let f = 80;
+    while (list && list.getBoundingClientRect().bottom > 1340 && f > 40) { f -= 3; list.querySelectorAll(".t").forEach((l) => (l.style.fontSize = f + "px")); }
     shrink(".s3 .money", 860, 56);
     shrink(".s3 .tip", 1400, 34);
     document.getAnimations().forEach((a) => a.pause());
